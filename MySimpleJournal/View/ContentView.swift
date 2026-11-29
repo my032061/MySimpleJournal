@@ -1,0 +1,380 @@
+import SwiftUI
+import SwiftData
+
+enum MainTab: String, CaseIterable {
+    case daily = "日別表示"
+    case list = "一覧"
+    case stats = "統計"
+}
+
+struct ContentView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Query(sort: \JournalModel.timestamp, order: .reverse) private var allItems: [JournalModel]
+
+    @State private var selectedTab: MainTab = .daily
+    @State private var selectedDate: Date = Date()
+    @State private var filterLogType: LogType? = nil
+    @State private var searchText: String = ""
+    @State private var isShowingAddSheet = false
+    // ContentView に状態変数を追加
+    @State private var pasteAlertMessage: String? = nil
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                Picker("表示モード", selection: $selectedTab) {
+                    ForEach(MainTab.allCases, id: \.self) { tab in
+                        Text(tab.rawValue).tag(tab)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+
+                switch selectedTab {
+                case .daily:
+                    DailyJournalView(
+                        selectedDate: $selectedDate,
+                        items: itemsForSelectedDate,
+                        onAddTapped: { isShowingAddSheet = true }
+                    )
+                case .list:
+                    AllJournalListView(
+                        items: filteredAllItems,
+                        filterLogType: $filterLogType,
+                        searchText: $searchText
+                    )
+                case .stats:
+                    JournalStatsView()
+                }
+            }
+            .navigationTitle(selectedTab.rawValue)
+            // ContentView の .toolbar 内にペーストボタンを追加
+            .toolbar {
+                if selectedTab == .daily {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            pasteFromClipboard()
+                        } label: {
+                            Label("ペーストして追加", systemImage: "doc.on.clipboard")
+                        }
+                        .keyboardShortcut("v", modifiers: .command)
+                        .help("クリップボードの内容からレコードを追加 (⌘V)")
+                    }
+
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            isShowingAddSheet = true
+                        } label: {
+                            Label("新規ログ追加", systemImage: "plus")
+                        }
+                        .keyboardShortcut("n", modifiers: .command)
+                    }
+                }
+            }
+            .alert("ペーストエラー", isPresented: Binding(
+                get: { pasteAlertMessage != nil },
+                set: { if !$0 { pasteAlertMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(pasteAlertMessage ?? "")
+            }
+            .sheet(isPresented: $isShowingAddSheet) {
+                // 新規追加画面（選択中の日付を初期値として渡す）
+                JournalEditorView(targetDate: selectedDate)
+            }
+        }
+    }
+
+    private var itemsForSelectedDate: [JournalModel] {
+        let calendar = Calendar.current
+        return allItems.filter { calendar.isDate($0.timestamp, inSameDayAs: selectedDate) }
+    }
+
+    private var filteredAllItems: [JournalModel] {
+        allItems.filter { item in
+            let matchesType = (filterLogType == nil) || (item.logType == filterLogType)
+            let matchesSearch = searchText.isEmpty
+                || item.displayTitle.localizedCaseInsensitiveContains(searchText)
+                || item.memo.localizedCaseInsensitiveContains(searchText)
+                || item.location.localizedCaseInsensitiveContains(searchText)
+                || item.author.localizedCaseInsensitiveContains(searchText)
+            return matchesType && matchesSearch
+        }
+    }
+    
+    // ContentView にペースト実行メソッドを追加
+    private func pasteFromClipboard() {
+        guard let text = ClipboardHelper.paste(),
+              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            pasteAlertMessage = "クリップボードに貼り付け可能なテキストがありません。"
+            return
+        }
+
+        // 選択中の日付の現在時刻を合わせてレコードを作成
+        let calendar = Calendar.current
+        let nowComponents = calendar.dateComponents([.hour, .minute, .second], from: Date())
+        let targetTimestamp = calendar.date(
+            bySettingHour: nowComponents.hour ?? 12,
+            minute: nowComponents.minute ?? 0,
+            second: nowComponents.second ?? 0,
+            of: selectedDate
+        ) ?? selectedDate
+
+        let newItem = JournalPasteParser.createModel(from: text, targetDate: targetTimestamp)
+        modelContext.insert(newItem)
+        try? modelContext.save()
+    }
+}
+
+// MARK: - 2. 日別表示ビュー
+struct DailyJournalView: View {
+    @Binding var selectedDate: Date
+    let items: [JournalModel]
+    let onAddTapped: () -> Void
+
+    /// 選択中の日付が「今日」かどうかを判定
+    private var isToday: Bool {
+        Calendar.current.isDateInToday(selectedDate)
+    }
+
+    var body: some View {
+        List {
+            Section {
+                VStack(spacing: 12) {
+                    // 日付ナビゲーションバー（前日 / DatePicker / 翌日 ＋ 今日へ）
+                    HStack(spacing: 8) {
+                        Button {
+                            moveDate(byDays: -1)
+                        } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.body.weight(.semibold))
+                                .frame(width: 28, height: 28)
+                                .background(.blue, in: Circle())
+//                                .contentShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .keyboardShortcut(.leftArrow, modifiers: .command)
+                        .help("前日へ (⌘←)")
+
+                        Spacer()
+                        
+                        DatePicker(
+                            "",
+                            selection: $selectedDate,
+                            displayedComponents: [.date]
+                        )
+                        .labelsHidden()
+                        .datePickerStyle(.compact)
+
+                        Spacer()
+
+                        if !isToday {
+                            Button {
+                                withAnimation {
+                                    selectedDate = Date()
+                                }
+                            } label: {
+                                Text("今日へ")
+                                    .font(.caption.bold())
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                            .transition(.scale.combined(with: .opacity))
+                        }
+
+                        Button {
+                            moveDate(byDays: 1)
+                        } label: {
+                            Image(systemName: "chevron.right")
+                                .font(.body.weight(.semibold))
+                                .frame(width: 28, height: 28)
+                                .background(.blue, in: Circle())
+//                                .contentShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .keyboardShortcut(.rightArrow, modifiers: .command)
+                        .help("翌日へ (⌘→)")
+                    }
+
+                }
+                .padding(.vertical, 4)
+            }
+
+            Section {
+                if items.isEmpty {
+                    VStack(spacing: 12) {
+                        Text("この日の記録はありません")
+                            .foregroundStyle(.secondary)
+                        Button {
+                            onAddTapped()
+                        } label: {
+                            Label("この日にログを追加", systemImage: "plus.circle.fill")
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 20)
+                } else {
+                    ForEach(items) { item in
+                        NavigationLink {
+                            JournalDetailView(item: item)
+                        } label: {
+                            JournalRowView(item: item)
+                        }
+                        .contextMenu {
+                            Button {
+                                ClipboardHelper.copy(item.formattedTextForCopy)
+                            } label: {
+                                Label("内容をコピー", systemImage: "doc.on.doc")
+                            }
+                        }
+                    }
+                }
+            } header: {
+                HStack {
+                    Text(selectedDate.formatted(date: .long, time: .omitted))
+                    Spacer()
+                    Text("\(items.count)件")
+                }
+            }
+        }
+    }
+
+    /// 指定した日数だけ日付を前後に移動
+    private func moveDate(byDays days: Int) {
+        if let newDate = Calendar.current.date(byAdding: .day, value: days, to: selectedDate) {
+            withAnimation {
+                selectedDate = newDate
+            }
+        }
+    }
+}
+
+// MARK: - 1. 一覧表示ビュー
+struct AllJournalListView: View {
+    @Environment(\.modelContext) private var modelContext
+    let items: [JournalModel]
+    @Binding var filterLogType: LogType?
+    @Binding var searchText: String
+
+    var body: some View {
+        List {
+            Section {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        FilterChip(title: "すべて", isSelected: filterLogType == nil) {
+                            filterLogType = nil
+                        }
+                        ForEach(LogType.allCases) { type in
+                            FilterChip(title: type.displayName, isSelected: filterLogType == type) {
+                                filterLogType = type
+                            }
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+
+            Section {
+                ForEach(items) { item in
+                    NavigationLink {
+                        JournalDetailView(item: item)
+                    } label: {
+                        JournalRowView(item: item, showDate: true)
+                    }
+                    .contextMenu {
+                        Button {
+                            ClipboardHelper.copy(item.formattedTextForCopy)
+                        } label: {
+                            Label("内容をコピー", systemImage: "doc.on.doc")
+                        }
+                    }
+                }
+                .onDelete(perform: deleteItems)
+            }
+        }
+        .searchable(text: $searchText, prompt: "タイトル・本文・場所で検索")
+    }
+
+    private func deleteItems(offsets: IndexSet) {
+        for index in offsets {
+            modelContext.delete(items[index])
+        }
+        try? modelContext.save()
+    }
+}
+
+// MARK: - 共通行コンポーネント
+struct JournalRowView: View {
+    let item: JournalModel
+    var showDate: Bool = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: item.logType.systemImage)
+                .font(.title3)
+                .foregroundStyle(.tint)
+                .frame(width: 28)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.displayTitle)
+                    .font(.headline)
+                    .lineLimit(1)
+
+                HStack(spacing: 8) {
+                    Text(item.logType.displayName)
+                        .font(.caption2)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.accentColor.opacity(0.12))
+                        .clipShape(Capsule())
+                    // 全タイプ共通でステータスを表示
+                    Text(item.status.displayName)
+                        .font(.caption2)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.secondary.opacity(0.15))
+                        .clipShape(Capsule())
+                    
+                    if item.logType == .feedback {
+                        Text("★\(item.starRate)")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    } else if item.logType == .activities, !item.location.isEmpty {
+                        Text(item.location)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    if showDate {
+                        Text(item.timestamp.formatted(date: .numeric, time: .shortened))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+struct FilterChip: View {
+    let title: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.caption.bold())
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(isSelected ? Color.accentColor : Color.secondary.opacity(0.15))
+                .foregroundStyle(isSelected ? .white : .primary)
+                .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+}
