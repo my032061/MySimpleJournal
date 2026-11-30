@@ -78,7 +78,7 @@ enum JournalPasteParser {
             logType: logType,
             memo: memo,
             mediaType: mediaType,
-            title: logType == .feedback ? extractedTitle : "",
+            title: extractedTitle,
             author: author,
             starRate: starRate,
             status: status,

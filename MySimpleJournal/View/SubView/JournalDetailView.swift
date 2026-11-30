@@ -4,8 +4,6 @@
 //
 //  Created by Masahiro Yamashita on 2026/11/29.
 //
-
-
 import SwiftUI
 import SwiftData
 
@@ -16,22 +14,20 @@ struct JournalDetailView: View {
     let item: JournalModel
     @State private var isShowingEditSheet = false
     @State private var isShowingDeleteAlert = false
-    // JournalDetailView に状態変数を1つ追加
     @State private var isCopied = false
-    
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                // ヘッダー（共通）
-                HStack {
+            VStack(alignment: .leading, spacing: 16) {
+                // 1. ヘッダー（共通：タイプ・ステータス・日時）
+                HStack(spacing: 8) {
                     Label(item.logType.displayName, systemImage: item.logType.systemImage)
                         .font(.subheadline.bold())
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
                         .background(Color.accentColor.opacity(0.15))
                         .clipShape(Capsule())
-                    
-                    // 全タイプ共通のステータス表示
+
                     Text(item.status.displayName)
                         .font(.caption.bold())
                         .padding(.horizontal, 10)
@@ -47,7 +43,11 @@ struct JournalDetailView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                // LogType 別の専用メタ情報カード
+                // 2. 共通タイトル
+                Text(item.displayTitle)
+                    .font(.title2.bold())
+
+                // 3. LogType 別の専用メタ情報カード
                 switch item.logType {
                 case .idea:
                     EmptyView()
@@ -61,7 +61,7 @@ struct JournalDetailView: View {
 
                 Divider()
 
-                // Markdown メモ本文（RichMarkdownViewer を利用）
+                // 4. Markdown メモ本文
                 VStack(alignment: .leading, spacing: 8) {
                     Text("メモ")
                         .font(.headline)
@@ -82,7 +82,6 @@ struct JournalDetailView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        // JournalDetailView の .toolbar 内にコピーボタンを追加
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -135,12 +134,9 @@ struct JournalDetailView: View {
         }
     }
 
-    // MARK: - Feedback 専用表示
+    // MARK: - Feedback 専用表示（メディア・著者・評価のみ）
     private var feedbackDetailCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(item.title.isEmpty ? "無題" : item.title)
-                .font(.title2.bold())
-
+        VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 16) {
                 Label(item.mediaType.displayName, systemImage: "tag")
                 if !item.author.isEmpty {
@@ -150,25 +146,14 @@ struct JournalDetailView: View {
             .font(.subheadline)
             .foregroundStyle(.secondary)
 
-            HStack {
-                // 星評価
-                HStack(spacing: 2) {
-                    ForEach(1...5, id: \.self) { star in
-                        Image(systemName: star <= item.starRate ? "star.fill" : "star")
-                            .foregroundStyle(star <= item.starRate ? .orange : .gray.opacity(0.4))
-                    }
+            HStack(spacing: 2) {
+                ForEach(1...5, id: \.self) { star in
+                    Image(systemName: star <= item.starRate ? "star.fill" : "star")
+                        .foregroundStyle(star <= item.starRate ? .orange : .gray.opacity(0.4))
                 }
-
-                Spacer()
-
-                Text(item.status.displayName)
-                    .font(.caption.bold())
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(Color.secondary.opacity(0.15))
-                    .clipShape(Capsule())
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
         .background(Color.secondary.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -199,7 +184,7 @@ struct JournalDetailView: View {
         .background(Color.secondary.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
-    
+
     private func statusColor(for status: StatusType) -> Color {
         switch status {
         case .open: return .secondary
@@ -208,3 +193,4 @@ struct JournalDetailView: View {
         }
     }
 }
+

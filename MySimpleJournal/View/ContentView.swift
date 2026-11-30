@@ -152,8 +152,7 @@ struct DailyJournalView: View {
                                 .font(.body.weight(.semibold))
                                 .frame(width: 28, height: 28)
                                 .background(.blue, in: Circle())
-//                                .contentShape(Circle())
-                        }
+                       }
                         .buttonStyle(.plain)
                         .keyboardShortcut(.leftArrow, modifiers: .command)
                         .help("前日へ (⌘←)")
@@ -191,7 +190,6 @@ struct DailyJournalView: View {
                                 .font(.body.weight(.semibold))
                                 .frame(width: 28, height: 28)
                                 .background(.blue, in: Circle())
-//                                .contentShape(Circle())
                         }
                         .buttonStyle(.plain)
                         .keyboardShortcut(.rightArrow, modifiers: .command)

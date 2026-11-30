@@ -95,12 +95,12 @@ final class JournalModel {
     var id: UUID = UUID()
     var timestamp: Date = Date()
     var logTypeRaw: String = LogType.idea.rawValue
+    var title: String = ""
     var memo: String = ""
     var statusRaw: String = StatusType.open.rawValue
 
     // feedback プロパティ
     var mediaTypeRaw: String = MediaType.book.rawValue
-    var title: String = ""
     var author: String = ""
     var starRate: Int = 3
 
@@ -131,12 +131,16 @@ final class JournalModel {
 
     /// 一覧・見出し用の自動タイトル
     var displayTitle: String {
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedTitle.isEmpty {
+            return trimmedTitle
+        }
         switch logType {
         case .idea:
             let firstLine = memo.components(separatedBy: .newlines).first(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) ?? "無題のアイデア"
             return firstLine.replacingOccurrences(of: "^#{1,6}\\s+", with: "", options: .regularExpression)
         case .feedback:
-            return title.isEmpty ? "無題のレビュー (\(mediaType.displayName))" : title
+            return "無題のレビュー (\(mediaType.displayName))"
         case .activities:
             return location.isEmpty ? activityType.displayName : "\(activityType.displayName) @ \(location)"
         }

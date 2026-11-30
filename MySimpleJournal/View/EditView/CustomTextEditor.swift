@@ -40,7 +40,6 @@ struct CustomTextEditor: View {
 }
 
 // MARK: - macOS (AppKit) Implementation
-// MARK: - macOS (AppKit) Implementation
 #if canImport(AppKit) && !targetEnvironment(macCatalyst)
 struct AppKitTextView: NSViewRepresentable {
     @Binding var text: String
