@@ -9,8 +9,8 @@ import SwiftUI
 import SwiftData
 
 enum EditorPaneMode: String, CaseIterable {
-    case edit = "編集"
-    case preview = "プレビュー"
+    case edit = "edit"//"編集"
+    case preview = "preview"//"プレビュー"
 }
 
 struct JournalEditorView: View {
@@ -88,29 +88,29 @@ struct JournalEditorView: View {
                 .formStyle(.grouped)
                 #endif
             }
-            .navigationTitle(itemToEdit == nil ? "新規記録" : "記録を編集")
+            .navigationTitle(itemToEdit == nil ? "add" : "edit")//"新規記録" : "記録を編集")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("キャンセル") {
+                    Button("cancel") {
                         dismiss()
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("保存") {
+                    Button("save") {
                         save()
                     }
                 }
             }
-            .alert("この記録を削除しますか？", isPresented: $isShowingDeleteAlert) {
-                Button("削除", role: .destructive) {
+            .alert("Do you want to delete this record?", isPresented: $isShowingDeleteAlert) { //この記録を削除しますか？
+                Button("delete", role: .destructive) {
                     deleteItem()
                 }
-                Button("キャンセル", role: .cancel) {}
+                Button("cancel", role: .cancel) {}
             } message: {
-                Text("削除すると iCloud からも消去されます。")
+                Text("Deleting it will also remove it from iCloud.") //削除すると iCloud からも消去されます。
             }
         }
         #if os(macOS)
@@ -128,19 +128,19 @@ struct JournalEditorView: View {
     @ViewBuilder
     private var editorSections: some View {
         // 1. 基本情報（全タイプ共通：記録タイプ・タイトル・日時・ステータス）
-        Section("基本情報") {
-            Picker("記録タイプ", selection: $logType) {
+        Section("Basic info") {
+            Picker("LogType", selection: $logType) {
                 ForEach(LogType.allCases) { type in
-                    Label(type.displayName, systemImage: type.systemImage).tag(type)
+                    Label(type.localizedTitle, systemImage: type.systemImage).tag(type)
                 }
             }
             .pickerStyle(.segmented)
 
-            TextField("タイトル（未入力時は自動設定）", text: $title)
+            TextField("Title (automatically set if left blank)", text: $title) //タイトル（未入力時は自動設定）
 
-            DatePicker("日時", selection: $timestamp)
+            DatePicker("date", selection: $timestamp)
 
-            Picker("ステータス", selection: $status) {
+            Picker("status", selection: $status) {
                 ForEach(StatusType.allCases) { st in
                     Text(st.displayName).tag(st)
                 }
@@ -153,17 +153,17 @@ struct JournalEditorView: View {
             EmptyView()
 
         case .feedback:
-            Section("作品・レビュー情報") {
-                Picker("メディア", selection: $mediaType) {
+            Section("feedback") {
+                Picker("Media", selection: $mediaType) {
                     ForEach(MediaType.allCases) { type in
                         Text(type.displayName).tag(type)
                     }
                 }
 
-                TextField("著者・監督・制作", text: $author)
+                TextField("author", text: $author) //"著者・監督・制作"
 
                 HStack {
-                    Text("評価")
+                    Text("Star")
                     Spacer()
                     ForEach(1...5, id: \.self) { rate in
                         Button {
@@ -178,14 +178,14 @@ struct JournalEditorView: View {
             }
 
         case .activities:
-            Section("アクティビティ詳細") {
-                Picker("種別", selection: $activityType) {
+            Section("Activity Details") { //アクティビティ詳細
+                Picker("Type", selection: $activityType) {
                     ForEach(ActivityType.allCases) { act in
                         Text(act.displayName).tag(act)
                     }
                 }
 
-                TextField("場所", text: $location)
+                TextField("location", text: $location)
             }
         }
 
@@ -193,7 +193,7 @@ struct JournalEditorView: View {
         Section {
             VStack(spacing: 0) {
                 HStack {
-                    Picker("表示モード", selection: $editorMode) {
+                    Picker("Display mode", selection: $editorMode) { //表示モード
                         ForEach(EditorPaneMode.allCases, id: \.self) { mode in
                             Text(mode.rawValue).tag(mode)
                         }
@@ -219,7 +219,7 @@ struct JournalEditorView: View {
                 } else {
                     Group {
                         if memo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            Text("プレビューする内容がありません")
+                            Text("There is no content to preview.") //プレビューする内容がありません
                                 .foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity, minHeight: 240, alignment: .center)
                         } else {
@@ -238,7 +238,7 @@ struct JournalEditorView: View {
                     .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
             )
         } header: {
-            Text("メモ (Markdown対応)")
+            Text("Memo (Markdown supported)")
         }
 
         // 4. 編集モード時のみ削除ボタンを表示
@@ -249,7 +249,7 @@ struct JournalEditorView: View {
                 } label: {
                     HStack {
                         Spacer()
-                        Text("この記録を削除")
+                        Text("Delete this record")
                         Spacer()
                     }
                 }

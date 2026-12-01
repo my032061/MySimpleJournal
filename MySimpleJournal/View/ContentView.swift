@@ -1,11 +1,26 @@
 import SwiftUI
 import SwiftData
 
-enum MainTab: String, CaseIterable {
-    case daily = "日別表示"
-    case list = "一覧"
-    case stats = "統計"
+enum MainTab: String, CaseIterable, Identifiable {
+    case daily = "Daily"
+    case list = "List"
+    case stats = "Stats"
+    
+    var id: String { rawValue }
+    
+    /// ローカライズされた表示名（SwiftUIのTextに直接渡せる）
+    var localizedTitle: LocalizedStringResource {
+        switch self {
+        case .daily:
+            return "Daily"
+        case .list:
+            return "List"
+        case .stats:
+            return "Stats"
+        }
+    }
 }
+
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
@@ -22,9 +37,9 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Picker("表示モード", selection: $selectedTab) {
+                Picker("Display mode", selection: $selectedTab) {
                     ForEach(MainTab.allCases, id: \.self) { tab in
-                        Text(tab.rawValue).tag(tab)
+                        Text(tab.localizedTitle).tag(tab)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -56,23 +71,23 @@ struct ContentView: View {
                         Button {
                             pasteFromClipboard()
                         } label: {
-                            Label("ペーストして追加", systemImage: "doc.on.clipboard")
+                            Label("Paste and add", systemImage: "doc.on.clipboard") //ペーストして追加
                         }
                         .keyboardShortcut("v", modifiers: .command)
-                        .help("クリップボードの内容からレコードを追加 (⌘V)")
+                        .help("Add a record from the clipboard contents(⌘V)") //クリップボードの内容からレコードを追加
                     }
 
                     ToolbarItem(placement: .primaryAction) {
                         Button {
                             isShowingAddSheet = true
                         } label: {
-                            Label("新規ログ追加", systemImage: "plus")
+                            Label("Add new log entry", systemImage: "plus") //新規ログ追加
                         }
                         .keyboardShortcut("n", modifiers: .command)
                     }
                 }
             }
-            .alert("ペーストエラー", isPresented: Binding(
+            .alert("Paste error", isPresented: Binding( //ペーストエラー
                 get: { pasteAlertMessage != nil },
                 set: { if !$0 { pasteAlertMessage = nil } }
             )) {
@@ -108,7 +123,7 @@ struct ContentView: View {
     private func pasteFromClipboard() {
         guard let text = ClipboardHelper.paste(),
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            pasteAlertMessage = "クリップボードに貼り付け可能なテキストがありません。"
+            pasteAlertMessage = "There is no text available to paste from the clipboard."//クリップボードに貼り付け可能なテキストがありません。
             return
         }
 
@@ -155,7 +170,7 @@ struct DailyJournalView: View {
                        }
                         .buttonStyle(.plain)
                         .keyboardShortcut(.leftArrow, modifiers: .command)
-                        .help("前日へ (⌘←)")
+                        .help("previous day (⌘←)") //前日へ
 
                         Spacer()
                         
@@ -175,7 +190,7 @@ struct DailyJournalView: View {
                                     selectedDate = Date()
                                 }
                             } label: {
-                                Text("今日へ")
+                                Text("Today")
                                     .font(.caption.bold())
                             }
                             .buttonStyle(.borderedProminent)
@@ -193,7 +208,7 @@ struct DailyJournalView: View {
                         }
                         .buttonStyle(.plain)
                         .keyboardShortcut(.rightArrow, modifiers: .command)
-                        .help("翌日へ (⌘→)")
+                        .help("next day (⌘→)")
                     }
 
                 }
@@ -203,12 +218,12 @@ struct DailyJournalView: View {
             Section {
                 if items.isEmpty {
                     VStack(spacing: 12) {
-                        Text("この日の記録はありません")
+                        Text("There is no record for this day.") //この日の記録はありません
                             .foregroundStyle(.secondary)
                         Button {
                             onAddTapped()
                         } label: {
-                            Label("この日にログを追加", systemImage: "plus.circle.fill")
+                            Label("Add a log for this day", systemImage: "plus.circle.fill") //この日にログを追加
                         }
                         .buttonStyle(.borderedProminent)
                     }
@@ -225,7 +240,7 @@ struct DailyJournalView: View {
                             Button {
                                 ClipboardHelper.copy(item.formattedTextForCopy)
                             } label: {
-                                Label("内容をコピー", systemImage: "doc.on.doc")
+                                Label("copy", systemImage: "doc.on.doc")
                             }
                         }
                     }
@@ -234,7 +249,7 @@ struct DailyJournalView: View {
                 HStack {
                     Text(selectedDate.formatted(date: .long, time: .omitted))
                     Spacer()
-                    Text("\(items.count)件")
+                    Text("\(items.count)item")
                 }
             }
         }
@@ -286,14 +301,14 @@ struct AllJournalListView: View {
                         Button {
                             ClipboardHelper.copy(item.formattedTextForCopy)
                         } label: {
-                            Label("内容をコピー", systemImage: "doc.on.doc")
+                            Label("copy", systemImage: "doc.on.doc")
                         }
                     }
                 }
                 .onDelete(perform: deleteItems)
             }
         }
-        .searchable(text: $searchText, prompt: "タイトル・本文・場所で検索")
+        .searchable(text: $searchText, prompt: "Search by title, body, or location") //タイトル・本文・場所で検索
     }
 
     private func deleteItems(offsets: IndexSet) {
@@ -322,7 +337,7 @@ struct JournalRowView: View {
                     .lineLimit(1)
 
                 HStack(spacing: 8) {
-                    Text(item.logType.displayName)
+                    Text(item.logType.localizedTitle)
                         .font(.caption2)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)

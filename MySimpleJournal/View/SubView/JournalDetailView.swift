@@ -21,7 +21,7 @@ struct JournalDetailView: View {
             VStack(alignment: .leading, spacing: 16) {
                 // 1. ヘッダー（共通：タイプ・ステータス・日時）
                 HStack(spacing: 8) {
-                    Label(item.logType.displayName, systemImage: item.logType.systemImage)
+                    Label(item.logType.localizedTitle, systemImage: item.logType.systemImage)
                         .font(.subheadline.bold())
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -63,12 +63,12 @@ struct JournalDetailView: View {
 
                 // 4. Markdown メモ本文
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("メモ")
+                    Text("memo")
                         .font(.headline)
                         .foregroundStyle(.secondary)
 
                     if item.memo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        Text("メモはありません")
+                        Text("There are no memo.") //メモはありません
                             .foregroundStyle(.tertiary)
                             .padding(.vertical, 8)
                     } else {
@@ -96,18 +96,18 @@ struct JournalDetailView: View {
                     }
                 } label: {
                     Label(
-                        isCopied ? "コピー完了" : "コピー",
+                        isCopied ? "Copy complete" : "copy",
                         systemImage: isCopied ? "checkmark" : "doc.on.doc"
                     )
                 }
-                .help("レコードの内容をクリップボードにコピー")
+                .help("Copy the record to the clipboard") //レコードの内容をクリップボードにコピー
             }
 
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     isShowingEditSheet = true
                 } label: {
-                    Label("編集", systemImage: "pencil")
+                    Label("Edit", systemImage: "pencil")
                 }
             }
 
@@ -115,22 +115,22 @@ struct JournalDetailView: View {
                 Button(role: .destructive) {
                     isShowingDeleteAlert = true
                 } label: {
-                    Label("削除", systemImage: "trash")
+                    Label("Delete", systemImage: "trash")
                 }
             }
         }
         .sheet(isPresented: $isShowingEditSheet) {
             JournalEditorView(itemToEdit: item)
         }
-        .alert("記録を削除しますか？", isPresented: $isShowingDeleteAlert) {
-            Button("削除", role: .destructive) {
+        .alert("Do you want to delete the record?", isPresented: $isShowingDeleteAlert) { //記録を削除しますか？
+            Button("delete", role: .destructive) {
                 modelContext.delete(item)
                 try? modelContext.save()
                 dismiss()
             }
-            Button("キャンセル", role: .cancel) {}
+            Button("cancel", role: .cancel) {}
         } message: {
-            Text("この操作は取り消せません。")
+            Text("This action cannot be undone.") //この操作は取り消せません。
         }
     }
 
@@ -138,7 +138,7 @@ struct JournalDetailView: View {
     private var feedbackDetailCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 16) {
-                Label(item.mediaType.displayName, systemImage: "tag")
+                Label(item.mediaType.localizedTitle, systemImage: "tag")
                 if !item.author.isEmpty {
                     Label(item.author, systemImage: "person")
                 }
@@ -163,20 +163,20 @@ struct JournalDetailView: View {
     private var activitiesDetailCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("種別")
+                Text("activityType") //種別
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text(item.activityType.displayName)
+                Text(item.activityType.localizedTitle)
                     .bold()
             }
 
             Divider()
 
             HStack {
-                Text("場所")
+                Text("location")
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text(item.location.isEmpty ? "未設定" : item.location)
+                Text(item.location.isEmpty ? "Not set" : item.location) //未設定
                     .bold()
             }
         }

@@ -26,14 +26,14 @@ enum MarkdownFormat: CaseIterable {
         case .heading1: return "H1"
         case .heading2: return "H2"
         case .heading3: return "H3"
-        case .bold: return "太字"
-        case .italic: return "斜体"
-        case .inlineCode: return "コード"
-        case .codeBlock: return "コードブロック"
-        case .bulletList: return "箇条書き"
-        case .numberedList: return "番号付きリスト"
-        case .quote: return "引用"
-        case .link: return "リンク"
+        case .bold: return "bold" //"太字"
+        case .italic: return "italic" //斜体"
+        case .inlineCode: return "code"//"コード"
+        case .codeBlock: return "code block"//"コードブロック"
+        case .bulletList: return "list"//"箇条書き"
+        case .numberedList: return "numbered list"//番号付きリスト"
+        case .quote: return "quote"//"引用"
+        case .link: return "link" //リンク"
         }
     }
 
@@ -62,20 +62,20 @@ struct MarkdownFormatter {
 
         switch format {
         case .bold:
-            return toggleWrap(nsText: nsText, range: range, prefix: "**", suffix: "**", placeholder: "太字テキスト")
+            return toggleWrap(nsText: nsText, range: range, prefix: "**", suffix: "**", placeholder: "bold text")
         case .italic:
-            return toggleWrap(nsText: nsText, range: range, prefix: "*", suffix: "*", placeholder: "斜体テキスト")
+            return toggleWrap(nsText: nsText, range: range, prefix: "*", suffix: "*", placeholder: "italic text")
         case .inlineCode:
             return toggleWrap(nsText: nsText, range: range, prefix: "`", suffix: "`", placeholder: "code")
         case .codeBlock:
-            return toggleWrap(nsText: nsText, range: range, prefix: "```\n", suffix: "\n```", placeholder: "コードをここに入力")
+            return toggleWrap(nsText: nsText, range: range, prefix: "```\n", suffix: "\n```", placeholder: "Enter the code here") //コードをここに入力
         case .link:
             let selected = nsText.substring(with: range)
             if selected.isEmpty {
-                let insertion = "[リンクテキスト](https://)"
+                let insertion = "[link text](https://)"
                 let newText = nsText.replacingCharacters(in: range, with: insertion)
                 // 「リンクテキスト」部分を選択状態にする
-                let newRange = NSRange(location: range.location + 1, length: ("リンクテキスト" as NSString).length)
+                let newRange = NSRange(location: range.location + 1, length: ("link text" as NSString).length)
                 return (newText, newRange)
             } else {
                 let insertion = "[\(selected)](https://)"

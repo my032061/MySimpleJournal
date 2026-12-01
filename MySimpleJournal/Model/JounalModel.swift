@@ -25,6 +25,14 @@ enum LogType: String, CaseIterable, Codable, Identifiable {
         }
     }
 
+    var localizedTitle: LocalizedStringResource {
+        switch self {
+        case .idea: return "idea"
+        case .feedback: return "feedback" //"感想・レビュー"
+        case .activities: return "activities"// "アクティビティ"
+        }
+    }
+
     var systemImage: String {
         switch self {
         case .idea: return "lightbulb.fill"
@@ -37,8 +45,10 @@ enum LogType: String, CaseIterable, Codable, Identifiable {
 enum MediaType: String, CaseIterable, Codable, Identifiable {
     case book
     case manga
-    case movie
+    case movie_theatre
+    case movie_streaming
     case series
+    case video
 
     var id: String { rawValue }
 
@@ -46,10 +56,24 @@ enum MediaType: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .book: return "Book"//"本"
         case .manga: return "Manga"//"マンガ"
-        case .movie: return "Movie"//"映画"
+        case .movie_theatre: return "Movie theatre"//"映画 映画館"
+        case .movie_streaming: return "Movie streaming" //"映画配信"
         case .series: return "Series"//"ドラマ・シリーズ"
+        case .video: return "video" //"動画"
         }
     }
+    
+    var localizedTitle: LocalizedStringResource {
+        switch self {
+        case .book: return "Book"//"本"
+        case .manga: return "Manga"//"マンガ"
+        case .movie_theatre: return "Movie theatre"//"映画 映画館"
+        case .movie_streaming: return "Movie streaming" //"映画配信"
+        case .series: return "Series"//"ドラマ・シリーズ"
+        case .video: return "video" //"動画"
+        }
+    }
+
 }
 
 enum ActivityType: String, CaseIterable, Codable, Identifiable {
@@ -66,10 +90,21 @@ enum ActivityType: String, CaseIterable, Codable, Identifiable {
         case .walking: return "Walking" //"ウォーキング"
         case .exercise: return "Exercise" // "運動"
         case .shopping: return "Shopping" //"買い物"
-        case .create: return "Create"
+        case .create: return "Create" //"開発"
         case .other: return "Other" // "その他"
         }
     }
+    
+    var localizedTitle: LocalizedStringResource {
+        switch self {
+        case .walking: return "Walking" //"ウォーキング"
+        case .exercise: return "Exercise" // "運動"
+        case .shopping: return "Shopping" //"買い物"
+        case .create: return "Create" //"開発"
+        case .other: return "Other" // "その他"
+        }
+    }
+
 }
 
 enum StatusType: String, CaseIterable, Codable, Identifiable {
@@ -80,6 +115,14 @@ enum StatusType: String, CaseIterable, Codable, Identifiable {
     var id: String { rawValue }
 
     var displayName: String {
+        switch self {
+        case .open: return "Open" //"未着手"
+        case .doing: return "Doing" //"進行中"
+        case .done: return "Done" //"完了"
+        }
+    }
+    
+    var localizedTitle: LocalizedStringResource {
         switch self {
         case .open: return "Open" //"未着手"
         case .doing: return "Doing" //"進行中"
@@ -149,29 +192,38 @@ final class JournalModel {
 /// クリップボードコピー用の整形済みMarkdownテキスト
     var formattedTextForCopy: String {
         var lines: [String] = []
-        let dateStr = timestamp.formatted(date: .long, time: .shortened)
+        let dateStr = timestamp.formatted(
+            Date.FormatStyle()
+                .month(.wide)
+                .day()
+                .year()
+                .hour(.twoDigits(amPM: .omitted)) // 24時間表記（AM/PMなし）
+                .minute(.twoDigits)
+                .locale(Locale(identifier: "en_US"))
+        )
+        //.formatted(date: .long, time: .shortened)
 
         lines.append("# \(displayTitle)")
         lines.append("- **日時**: \(dateStr)")
         lines.append("- **タイプ**: \(logType.displayName)")
-        lines.append("- **ステータス**: \(status.displayName)")
+        lines.append("- **ステータス**: \(status.displayName)") //ステータス
 
         switch logType {
         case .idea:
             break
 
         case .feedback:
-            lines.append("- **メディア**: \(mediaType.displayName)")
+            lines.append("- **メディア**: \(mediaType.displayName)") //メディア
             if !author.isEmpty {
-                lines.append("- **著者・制作**: \(author)")
+                lines.append("- **著者・制作**: \(author)") //著者・制作
             }
             let stars = String(repeating: "★", count: starRate) + String(repeating: "☆", count: max(0, 5 - starRate))
-            lines.append("- **評価**: \(stars) (\(starRate)/5)")
+            lines.append("- **評価**: \(stars) (\(starRate)/5)") //評価
 
         case .activities:
-            lines.append("- **種別**: \(activityType.displayName)")
+            lines.append("- **種別**: \(activityType.displayName)") //種別
             if !location.isEmpty {
-                lines.append("- **場所**: \(location)")
+                lines.append("- **場所**: \(location)") //場所
             }
         }
 

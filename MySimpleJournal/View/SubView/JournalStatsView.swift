@@ -34,9 +34,9 @@ struct JournalStatsView: View {
             VStack(alignment: .leading, spacing: 20) {
                 if allItems.isEmpty {
                     ContentUnavailableView(
-                        "集計データがありません",
+                        "No aggregated data available.", //集計データがありません
                         systemImage: "chart.bar.xaxis",
-                        description: Text("日記やログを追加すると、ここに統計が表示されます。")
+                        description: Text("Once you add diary entries or logs, statistics will be displayed here.") //日記やログを追加すると、ここに統計が表示されます。
                     )
                     .padding(.top, 60)
                 } else {
@@ -55,30 +55,30 @@ struct JournalStatsView: View {
             }
             .padding()
         }
-        .navigationTitle("統計・サマリー")
+        .navigationTitle("Statistics & Summary") //統計・サマリー
     }
 
     // MARK: - 1. KPI サマリーカード
     private var kpiSummaryRow: some View {
         HStack(spacing: 12) {
             KPICard(
-                title: "総記録数",
+                title: "Total number of records",//総記録数
                 value: "\(allItems.count)",
-                unit: "件",
+                unit: "item",//件
                 systemImage: "tray.full.fill",
                 color: .blue
             )
 
             KPICard(
-                title: "今月の記録",
+                title: "This month's records", //今月の記録
                 value: "\(thisMonthCount)",
-                unit: "件",
+                unit: "item",
                 systemImage: "calendar",
                 color: .green
             )
 
             KPICard(
-                title: "平均評価",
+                title: "Average rating", //平均評価
                 value: averageStarRatingText,
                 unit: "★",
                 systemImage: "star.fill",
@@ -91,12 +91,12 @@ struct JournalStatsView: View {
     private var monthlyBarChartCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("月別の記録推移")
+                Text("Monthly trends") //月別の記録推移
                     .font(.headline)
                 Spacer()
-                Picker("期間", selection: $monthsToShow) {
-                    Text("6ヶ月").tag(6)
-                    Text("12ヶ月").tag(12)
+                Picker("term", selection: $monthsToShow) {
+                    Text("6 months").tag(6)
+                    Text("12 months").tag(12)
                 }
                 .pickerStyle(.segmented)
                 .frame(maxWidth: 140)
@@ -104,10 +104,10 @@ struct JournalStatsView: View {
 
             Chart(monthlyChartData) { entry in
                 BarMark(
-                    x: .value("月", entry.month, unit: .month),
-                    y: .value("件数", entry.count)
+                    x: .value("month", entry.month, unit: .month),
+                    y: .value("item", entry.count)
                 )
-                .foregroundStyle(by: .value("タイプ", entry.logType.displayName))
+                .foregroundStyle(by: .value("type", entry.logType.displayName))
                 .cornerRadius(4)
             }
             .chartForegroundStyleScale([
@@ -131,13 +131,13 @@ struct JournalStatsView: View {
     // MARK: - 3. LogType 別内訳（ドーナツチャート）
     private var typeBreakdownCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("LogType 別の内訳")
+            Text("Breakdown by LogType") //LogType 別の内訳
                 .font(.headline)
 
             HStack(spacing: 20) {
                 Chart(typeBreakdownData) { item in
                     SectorMark(
-                        angle: .value("件数", item.count),
+                        angle: .value("item", item.count),
                         innerRadius: .ratio(0.58),
                         angularInset: 2
                     )
@@ -152,10 +152,10 @@ struct JournalStatsView: View {
                             Circle()
                                 .fill(color(for: item.logType))
                                 .frame(width: 10, height: 10)
-                            Text(item.logType.displayName)
+                            Text(item.logType.localizedTitle)
                                 .font(.subheadline)
                             Spacer()
-                            Text("\(item.count)件")
+                            Text("\(item.count)item")
                                 .font(.subheadline.bold())
                             Text("(\(percentage(for: item.count))%)")
                                 .font(.caption)
@@ -177,7 +177,7 @@ struct JournalStatsView: View {
         VStack(alignment: .leading, spacing: 12) {
             // 全記録のステータス内訳
             VStack(alignment: .leading, spacing: 6) {
-                Text("全体のステータス内訳")
+                Text("Breakdown of overall status") //全体のステータス内訳
                     .font(.subheadline.bold())
                     .foregroundStyle(.secondary)
 
@@ -198,14 +198,14 @@ struct JournalStatsView: View {
                     }
                 }
             }
-            Text("カテゴリ別ハイライト")
+            Text("Highlights by Category") //カテゴリ別ハイライト
                 .font(.headline)
 
             // Feedback ステータス内訳
             let feedbacks = allItems.filter { $0.logType == .feedback }
             if !feedbacks.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("感想・レビューのステータス")
+                    Text("Status of feedback/reviews") //感想・レビューのステータス
                         .font(.subheadline.bold())
                         .foregroundStyle(.secondary)
 
@@ -233,7 +233,7 @@ struct JournalStatsView: View {
             if !activities.isEmpty {
                 Divider()
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("アクティビティ種別")
+                    Text("Activity type") //アクティビティ種別
                         .font(.subheadline.bold())
                         .foregroundStyle(.secondary)
 
@@ -244,7 +244,7 @@ struct JournalStatsView: View {
                                 Text(act.displayName)
                                     .font(.subheadline)
                                 Spacer()
-                                Text("\(count)回")
+                                Text("\(count)times") //回
                                     .font(.subheadline.bold())
                             }
                         }
