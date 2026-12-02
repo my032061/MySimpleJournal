@@ -402,11 +402,12 @@ struct JournalRowView: View {
                         .background(Color.accentColor.opacity(0.12))
                         .clipShape(Capsule())
                     // 全タイプ共通でステータスを表示
-                    Text(item.status.displayName)
+                    Text(item.status.localizedTitle)
                         .font(.caption2)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Color.secondary.opacity(0.15))
+                        .background(item.status.dispColor.opacity(0.15))
+                        .foregroundStyle(item.status.dispColor)
                         .clipShape(Capsule())
                     
                     if item.logType == .feedback {

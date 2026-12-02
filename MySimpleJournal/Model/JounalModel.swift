@@ -8,6 +8,7 @@
 
 import Foundation
 import SwiftData
+import SwiftUI
 
 // MARK: - Enums
 enum LogType: String, CaseIterable, Codable, Identifiable {
@@ -134,6 +135,15 @@ enum StatusType: String, CaseIterable, Codable, Identifiable {
         case .doing: return "Doing" //"進行中"
         case .done: return "Done" //"完了"
         }
+    }
+    
+    var dispColor: Color {
+        switch self {
+        case .open: return .purple
+        case .doing: return .blue
+        case .done: return .green
+        }
+
     }
 }
 

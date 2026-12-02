@@ -28,12 +28,12 @@ struct JournalDetailView: View {
                         .background(Color.accentColor.opacity(0.15))
                         .clipShape(Capsule())
 
-                    Text(item.status.displayName)
+                    Text(item.status.localizedTitle)
                         .font(.caption.bold())
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
-                        .background(statusColor(for: item.status).opacity(0.15))
-                        .foregroundStyle(statusColor(for: item.status))
+                        .background(item.status.dispColor.opacity(0.15))
+                        .foregroundStyle(item.status.dispColor)
                         .clipShape(Capsule())
 
                     Spacer()
@@ -185,12 +185,5 @@ struct JournalDetailView: View {
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
-    private func statusColor(for status: StatusType) -> Color {
-        switch status {
-        case .open: return .secondary
-        case .doing: return .blue
-        case .done: return .green
-        }
-    }
 }
 
