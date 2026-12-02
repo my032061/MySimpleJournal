@@ -63,7 +63,7 @@ struct ContentView: View {
                     JournalStatsView()
                 }
             }
-            .navigationTitle(selectedTab.rawValue)
+            .navigationTitle(selectedTab.localizedTitle)
             // ContentView の .toolbar 内にペーストボタンを追加
             .toolbar {
                 if selectedTab == .daily {
@@ -173,14 +173,18 @@ struct DailyJournalView: View {
                         .help("previous day (⌘←)") //前日へ
 
                         Spacer()
-                        
-                        DatePicker(
-                            "",
-                            selection: $selectedDate,
-                            displayedComponents: [.date]
-                        )
-                        .labelsHidden()
-                        .datePickerStyle(.compact)
+                        HStack(spacing: 6) {
+                            Image(systemName: "calendar")
+                                .foregroundStyle(.teal)
+                            
+                            DatePicker(
+                                "",
+                                selection: $selectedDate,
+                                displayedComponents: [.date]
+                            )
+                            .labelsHidden()
+                            .datePickerStyle(.compact)
+                        }
 
                         Spacer()
 
@@ -224,6 +228,7 @@ struct DailyJournalView: View {
                             onAddTapped()
                         } label: {
                             Label("Add a log for this day", systemImage: "plus.circle.fill") //この日にログを追加
+                                .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
                     }

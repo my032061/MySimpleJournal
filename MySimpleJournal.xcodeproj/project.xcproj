@@ -57,7 +57,7 @@
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "ASSETCATALOG_COMPILER_APPICON_NAME[sdk=iphoneos*]": "AppIcon",
-        "ASSETCATALOG_COMPILER_APPICON_NAME[sdk=macosx*]": "macOS",
+        "ASSETCATALOG_COMPILER_APPICON_NAME[sdk=macosx*]": "AppIconMac",
         "ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS": "YES",
         "CODE_SIGN_ENTITLEMENTS": "MySimpleJournal/MySimpleJournal.entitlements",
         "CODE_SIGN_STYLE": "Automatic",

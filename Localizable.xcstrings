@@ -276,7 +276,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "削除"
+            "value" : "日付"
           }
         }
       }
@@ -556,6 +556,9 @@
           }
         }
       }
+    },
+    "music" : {
+
     },
     "next day (⌘→)" : {
       "localizations" : {

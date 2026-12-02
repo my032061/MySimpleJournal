@@ -49,6 +49,7 @@ enum MediaType: String, CaseIterable, Codable, Identifiable {
     case movie_streaming
     case series
     case video
+    case music
 
     var id: String { rawValue }
 
@@ -60,6 +61,7 @@ enum MediaType: String, CaseIterable, Codable, Identifiable {
         case .movie_streaming: return "Movie streaming" //"映画配信"
         case .series: return "Series"//"ドラマ・シリーズ"
         case .video: return "video" //"動画"
+        case .music: return "music"
         }
     }
     
@@ -71,6 +73,7 @@ enum MediaType: String, CaseIterable, Codable, Identifiable {
         case .movie_streaming: return "Movie streaming" //"映画配信"
         case .series: return "Series"//"ドラマ・シリーズ"
         case .video: return "video" //"動画"
+        case .music: return "music"
         }
     }
 
