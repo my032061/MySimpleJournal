@@ -82,6 +82,7 @@ enum MediaType: String, CaseIterable, Codable, Identifiable {
 enum ActivityType: String, CaseIterable, Codable, Identifiable {
     case walking
     case exercise
+    case goingout
     case shopping
     case create
     case other
@@ -92,6 +93,7 @@ enum ActivityType: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .walking: return "Walking" //"ウォーキング"
         case .exercise: return "Exercise" // "運動"
+        case .goingout: return "Going out" // "外出"
         case .shopping: return "Shopping" //"買い物"
         case .create: return "Create" //"開発"
         case .other: return "Other" // "その他"
@@ -102,6 +104,7 @@ enum ActivityType: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .walking: return "Walking" //"ウォーキング"
         case .exercise: return "Exercise" // "運動"
+        case .goingout: return "Going out" // "外出"
         case .shopping: return "Shopping" //"買い物"
         case .create: return "Create" //"開発"
         case .other: return "Other" // "その他"

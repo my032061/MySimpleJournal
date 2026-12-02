@@ -277,12 +277,19 @@ struct AllJournalListView: View {
     @Binding var filterLogType: LogType?
     @Binding var searchText: String
 
+    @State private var isBulkCopied = false
+
+    /// フィルター（種別選択 または 検索ワード）が適用されているか判定
+    private var isFiltered: Bool {
+        filterLogType != nil || !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    
     var body: some View {
         List {
             Section {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        FilterChip(title: "すべて", isSelected: filterLogType == nil) {
+                        FilterChip(title: "All", isSelected: filterLogType == nil) {
                             filterLogType = nil
                         }
                         ForEach(LogType.allCases) { type in
@@ -293,6 +300,26 @@ struct AllJournalListView: View {
                     }
                     .padding(.vertical, 4)
                 }
+                
+                // macOSのみ：フィルター適用中かつ該当レコードがある場合に一括コピーボタンを表示
+                #if os(macOS)
+                if isFiltered && !items.isEmpty {
+                    Button {
+                        copyFilteredMemos()
+                    } label: {
+                        Label(
+                            isBulkCopied ? "Copy complete (\(items.count)item)" : "Copy all notes (\(items.count)item)",
+                            //isBulkCopied ? "コピー完了 (\(items.count)件)" : "メモを一括コピー (\(items.count)件)",
+                            systemImage: isBulkCopied ? "checkmark" : "doc.on.doc"
+                        )
+                        .font(.caption.bold())
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .help("Copy notes from the filtered records to the clipboard")
+                    //.help("フィルターされたレコードのメモをまとめてクリップボードにコピー")
+                }
+                #endif
             }
 
             Section {
@@ -322,6 +349,32 @@ struct AllJournalListView: View {
         }
         try? modelContext.save()
     }
+    
+#if os(macOS)
+    /// フィルターされたレコードのメモをまとめてクリップボードにコピー
+    private func copyFilteredMemos() {
+        let combinedText = items.map { item -> String in
+            let dateStr = item.timestamp.formatted(date: .numeric, time: .shortened)
+            let memoBody = item.memo.trimmingCharacters(in: .whitespacesAndNewlines)
+            let bodyText = memoBody.isEmpty ? "（メモなし）" : memoBody
+            return """
+            ## \(item.displayTitle) (\(dateStr))
+            \(bodyText)
+            """
+        }.joined(separator: "\n\n---\n\n")
+
+        ClipboardHelper.copy(combinedText)
+
+        withAnimation {
+            isBulkCopied = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            withAnimation {
+                isBulkCopied = false
+            }
+        }
+    }
+    #endif
 }
 
 // MARK: - 共通行コンポーネント

@@ -142,7 +142,7 @@ struct JournalEditorView: View {
 
             Picker("status", selection: $status) {
                 ForEach(StatusType.allCases) { st in
-                    Text(st.displayName).tag(st)
+                    Text(st.localizedTitle).tag(st)
                 }
             }
         }
@@ -156,7 +156,7 @@ struct JournalEditorView: View {
             Section("feedback") {
                 Picker("Media", selection: $mediaType) {
                     ForEach(MediaType.allCases) { type in
-                        Text(type.displayName).tag(type)
+                        Text(type.localizedTitle).tag(type)
                     }
                 }
 
@@ -181,7 +181,7 @@ struct JournalEditorView: View {
             Section("Activity Details") { //アクティビティ詳細
                 Picker("Type", selection: $activityType) {
                     ForEach(ActivityType.allCases) { act in
-                        Text(act.displayName).tag(act)
+                        Text(act.localizedTitle).tag(act)
                     }
                 }
 

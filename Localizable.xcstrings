@@ -231,12 +231,42 @@
         }
       }
     },
+    "Copy all notes (%llditem)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メモを一括コピー(%lld件)"
+          }
+        }
+      }
+    },
     "Copy complete" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "コピー完了"
+          }
+        }
+      }
+    },
+    "Copy complete (%llditem)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピー完了(%lld件)"
+          }
+        }
+      }
+    },
+    "Copy notes from the filtered records to the clipboard" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フィルターされたレコードのメモをまとめてクリップボードにコピー"
           }
         }
       }
@@ -411,6 +441,16 @@
         }
       }
     },
+    "Going out" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外出"
+          }
+        }
+      }
+    },
     "Highlights by Category" : {
       "localizations" : {
         "ja" : {
@@ -558,7 +598,14 @@
       }
     },
     "music" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音楽"
+          }
+        }
+      }
     },
     "next day (⌘→)" : {
       "localizations" : {
