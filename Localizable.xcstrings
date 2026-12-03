@@ -597,7 +597,7 @@
         }
       }
     },
-    "music" : {
+    "Music" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -683,6 +683,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ペーストエラー"
+          }
+        }
+      }
+    },
+    "Podcast" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ポッドキャスト"
           }
         }
       }
@@ -877,7 +887,7 @@
         }
       }
     },
-    "video" : {
+    "Video" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
