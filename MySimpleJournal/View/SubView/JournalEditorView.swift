@@ -4,13 +4,19 @@
 //
 //  Created by Masahiro Yamashita on 2026/11/29.
 //
-
 import SwiftUI
 import SwiftData
 
 enum EditorPaneMode: String, CaseIterable {
     case edit = "edit"//"編集"
     case preview = "preview"//"プレビュー"
+}
+
+enum EditorFocusField: Hashable {
+    case title
+    case author
+    case location
+    case memo
 }
 
 struct JournalEditorView: View {
@@ -38,6 +44,14 @@ struct JournalEditorView: View {
     // activities フィールド
     @State private var activityType: ActivityType
     @State private var location: String
+
+    // 音声入力・フォーカス管理
+    @FocusState private var focusedField: EditorFocusField?
+    @StateObject private var speechManager = SpeechRecognizerManager()
+    @State private var dictationTarget: EditorFocusField = .memo
+    @State private var dictationStartRange: NSRange?
+    @State private var dictationBaseText: String = ""
+    @State private var lastInsertedLength: Int = 0
 
     @State private var isShowingDeleteAlert = false
 
@@ -88,29 +102,60 @@ struct JournalEditorView: View {
                 .formStyle(.grouped)
                 #endif
             }
-            .navigationTitle(itemToEdit == nil ? "add" : "edit")//"新規記録" : "記録を編集")
+            .navigationTitle(itemToEdit == nil ? "New record" : "Edit record")//"新規記録" : "記録を編集"
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("cancel") {
+                    Button("Cancel") {
                         dismiss()
                     }
                 }
+
+                // 上部ツールバーの音声入力ボタン（フォーカス中の項目へ自動入力）
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        let target = focusedField ?? .memo
+                        toggleSpeechInput(for: target)
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: speechManager.isRecording ? "stop.circle.fill" : "mic.fill")
+                            #if os(macOS)
+                            Text(speechManager.isRecording ? "Stop" : "Voice input")//"停止" : "音声入力"
+                            #endif
+                        }
+                        .foregroundStyle(speechManager.isRecording ? .red : .accentColor)
+                    }
+                    .help(speechManager.isRecording ? "Stop voice input" : "Voice input for the focused item")//"音声入力を停止" : "フォーカス中の項目へ音声入力"
+                }
+
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("save") {
+                    Button("Save") {
                         save()
                     }
                 }
             }
-            .alert("Do you want to delete this record?", isPresented: $isShowingDeleteAlert) { //この記録を削除しますか？
-                Button("delete", role: .destructive) {
+            .onDisappear {
+                if speechManager.isRecording {
+                    speechManager.stopRecording()
+                }
+            }
+            .alert("Voice input error", isPresented: Binding(//音声入力エラー"
+                get: { speechManager.errorMessage != nil },
+                set: { if !$0 { speechManager.errorMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(speechManager.errorMessage ?? "")
+            }
+            .alert("Do you want to delete this record?", isPresented: $isShowingDeleteAlert) {//この記録を削除しますか？
+                Button("Delete", role: .destructive) {
                     deleteItem()
                 }
-                Button("cancel", role: .cancel) {}
+                Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Deleting it will also remove it from iCloud.") //削除すると iCloud からも消去されます。
+                Text("Deleting it will also remove it from iCloud.")//削除すると iCloud からも消去されます。
             }
         }
         #if os(macOS)
@@ -128,21 +173,28 @@ struct JournalEditorView: View {
     @ViewBuilder
     private var editorSections: some View {
         // 1. 基本情報（全タイプ共通：記録タイプ・タイトル・日時・ステータス）
-        Section("Basic info") {
+        Section("Basic information") {//基本情報
             Picker("LogType", selection: $logType) {
                 ForEach(LogType.allCases) { type in
-                    Label(type.localizedTitle, systemImage: type.systemImage).tag(type)
+                    Label(type.displayName, systemImage: type.systemImage).tag(type)
                 }
             }
             .pickerStyle(.segmented)
 
-            TextField("Title (automatically set if left blank)", text: $title) //タイトル（未入力時は自動設定）
+            VoiceTextField(
+                placeholder: "Title (automatically set if left blank)", //タイトル（未入力時は自動設定）
+                text: $title,
+                field: .title,
+                focusedField: $focusedField,
+                isRecordingThisField: speechManager.isRecording && dictationTarget == .title,
+                onMicTap: { toggleSpeechInput(for: .title) }
+            )
 
-            DatePicker("date", selection: $timestamp)
+            DatePicker("Date", selection: $timestamp)
 
-            Picker("status", selection: $status) {
+            Picker("Status", selection: $status) {
                 ForEach(StatusType.allCases) { st in
-                    Text(st.localizedTitle).tag(st)
+                    Text(st.displayName).tag(st)
                 }
             }
         }
@@ -153,14 +205,21 @@ struct JournalEditorView: View {
             EmptyView()
 
         case .feedback:
-            Section("feedback") {
+            Section("Feedback") { //
                 Picker("Media", selection: $mediaType) {
                     ForEach(MediaType.allCases) { type in
-                        Text(type.localizedTitle).tag(type)
+                        Text(type.displayName).tag(type)
                     }
                 }
 
-                TextField("author", text: $author) //"著者・監督・制作"
+                VoiceTextField(
+                    placeholder: "Author",//著者・監督・制作
+                    text: $author,
+                    field: .author,
+                    focusedField: $focusedField,
+                    isRecordingThisField: speechManager.isRecording && dictationTarget == .author,
+                    onMicTap: { toggleSpeechInput(for: .author) }
+                )
 
                 HStack {
                     Text("Star")
@@ -181,11 +240,18 @@ struct JournalEditorView: View {
             Section("Activity Details") { //アクティビティ詳細
                 Picker("Type", selection: $activityType) {
                     ForEach(ActivityType.allCases) { act in
-                        Text(act.localizedTitle).tag(act)
+                        Text(act.displayName).tag(act)
                     }
                 }
 
-                TextField("location", text: $location)
+                VoiceTextField(
+                    placeholder: "Location",
+                    text: $location,
+                    field: .location,
+                    focusedField: $focusedField,
+                    isRecordingThisField: speechManager.isRecording && dictationTarget == .location,
+                    onMicTap: { toggleSpeechInput(for: .location) }
+                )
             }
         }
 
@@ -207,13 +273,18 @@ struct JournalEditorView: View {
 
                 if editorMode == .edit {
                     Divider()
-                    MarkdownToolbar(text: $memo, selectedRange: $selectedRange)
+                    MarkdownToolbar(
+                        text: $memo,
+                        selectedRange: $selectedRange,
+                        speechManager: speechManager
+                    )
                 }
 
                 Divider()
 
                 if editorMode == .edit {
                     CustomTextEditor(text: $memo, selectedRange: $selectedRange)
+                        .focused($focusedField, equals: .memo)
                         .frame(minHeight: 240)
                         .padding(6)
                 } else {
@@ -238,7 +309,7 @@ struct JournalEditorView: View {
                     .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
             )
         } header: {
-            Text("Memo (Markdown supported)")
+            Text("Memo (Markdown supported)")//メモ (Markdown対応)
         }
 
         // 4. 編集モード時のみ削除ボタンを表示
@@ -249,7 +320,7 @@ struct JournalEditorView: View {
                 } label: {
                     HStack {
                         Spacer()
-                        Text("Delete this record")
+                        Text("Delete this record")//この記録を削除
                         Spacer()
                     }
                 }
@@ -257,7 +328,79 @@ struct JournalEditorView: View {
         }
     }
 
+    // MARK: - 音声入力制御
+    private func toggleSpeechInput(for target: EditorFocusField) {
+        // 別のフィールドを録音中に他のマイクボタンを押した場合は、一旦停止してから新しいフィールドで開始
+        if speechManager.isRecording && dictationTarget != target {
+            speechManager.stopRecording()
+            startDictation(for: target)
+            return
+        }
+
+        if speechManager.isRecording {
+            speechManager.stopRecording()
+            dictationStartRange = nil
+            lastInsertedLength = 0
+        } else {
+            startDictation(for: target)
+        }
+    }
+
+    private func startDictation(for target: EditorFocusField) {
+        dictationTarget = target
+        lastInsertedLength = 0
+        focusedField = target
+
+        switch target {
+        case .title:
+            dictationBaseText = title
+        case .author:
+            dictationBaseText = author
+        case .location:
+            dictationBaseText = location
+        case .memo:
+            if editorMode != .edit {
+                editorMode = .edit
+            }
+            dictationStartRange = selectedRange
+        }
+
+        speechManager.toggleRecording { recognizedText in
+            applyRecognizedText(recognizedText)
+        }
+    }
+
+    private func applyRecognizedText(_ recognizedText: String) {
+        guard !recognizedText.isEmpty else { return }
+
+        switch dictationTarget {
+        case .title:
+            title = dictationBaseText.isEmpty ? recognizedText : "\(dictationBaseText) \(recognizedText)"
+        case .author:
+            author = dictationBaseText.isEmpty ? recognizedText : "\(dictationBaseText) \(recognizedText)"
+        case .location:
+            location = dictationBaseText.isEmpty ? recognizedText : "\(dictationBaseText) \(recognizedText)"
+        case .memo:
+            let nsText = memo as NSString
+            let baseRange = dictationStartRange ?? selectedRange
+            let safeLoc = min(max(0, baseRange.location), nsText.length)
+            let replaceLen = min(lastInsertedLength == 0 ? baseRange.length : lastInsertedLength, nsText.length - safeLoc)
+
+            let targetRange = NSRange(location: safeLoc, length: replaceLen)
+            memo = nsText.replacingCharacters(in: targetRange, with: recognizedText)
+
+            let newLength = (recognizedText as NSString).length
+            lastInsertedLength = newLength
+            selectedRange = NSRange(location: safeLoc + newLength, length: 0)
+        }
+    }
+
+    // MARK: - 保存・削除
     private func save() {
+        if speechManager.isRecording {
+            speechManager.stopRecording()
+        }
+
         if let target = itemToEdit {
             target.timestamp = timestamp
             target.logType = logType
@@ -290,10 +433,39 @@ struct JournalEditorView: View {
     }
 
     private func deleteItem() {
+        if speechManager.isRecording {
+            speechManager.stopRecording()
+        }
         if let target = itemToEdit {
             modelContext.delete(target)
             try? modelContext.save()
         }
         dismiss()
+    }
+}
+
+// MARK: - 音声入力ボタン付き TextField コンポーネント
+private struct VoiceTextField: View {
+    let placeholder: String
+    @Binding var text: String
+    let field: EditorFocusField
+    @FocusState.Binding var focusedField: EditorFocusField?
+    let isRecordingThisField: Bool
+    let onMicTap: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            TextField(placeholder, text: $text)
+                .focused($focusedField, equals: field)
+
+            Button(action: onMicTap) {
+                Image(systemName: isRecordingThisField ? "stop.circle.fill" : "mic.fill")
+                    .foregroundStyle(isRecordingThisField ? .red : .accentColor)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(isRecordingThisField ? "Stop voice input" : "Voice input for \(placeholder)")//"音声入力を停止" : "\(placeholder)を音声入力"
+        }
     }
 }

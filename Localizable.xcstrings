@@ -121,16 +121,6 @@
         }
       }
     },
-    "add" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "追加"
-          }
-        }
-      }
-    },
     "Add a log for this day" : {
       "localizations" : {
         "ja" : {
@@ -161,17 +151,7 @@
         }
       }
     },
-    "author" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "著者・監督・制作"
-          }
-        }
-      }
-    },
-    "Basic info" : {
+    "Basic information" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -212,6 +192,16 @@
       }
     },
     "cancel" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャンセル"
+          }
+        }
+      }
+    },
+    "Cancel" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -301,7 +291,7 @@
         }
       }
     },
-    "date" : {
+    "Date" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -421,6 +411,16 @@
         }
       }
     },
+    "Edit record" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編集"
+          }
+        }
+      }
+    },
     "Exercise" : {
       "localizations" : {
         "ja" : {
@@ -432,6 +432,16 @@
       }
     },
     "feedback" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "感想・レビュー"
+          }
+        }
+      }
+    },
+    "Feedback" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -607,6 +617,16 @@
         }
       }
     },
+    "New record" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新規レコード"
+          }
+        }
+      }
+    },
     "next day (⌘→)" : {
       "localizations" : {
         "ja" : {
@@ -707,12 +727,12 @@
         }
       }
     },
-    "save" : {
+    "Save" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "save"
+            "value" : "Save"
           }
         }
       }
@@ -757,6 +777,16 @@
         }
       }
     },
+    "Start voice input" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力開始"
+          }
+        }
+      }
+    },
     "Statistics & Summary" : {
       "localizations" : {
         "ja" : {
@@ -777,7 +807,7 @@
         }
       }
     },
-    "status" : {
+    "Status" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -793,6 +823,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "感想・レビューのステータス"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中止"
+          }
+        }
+      }
+    },
+    "Stop voice input" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力中止"
           }
         }
       }
@@ -847,16 +897,6 @@
         }
       }
     },
-    "Title (automatically set if left blank)" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "タイトル（未入力時は自動設定）"
-          }
-        }
-      }
-    },
     "Today" : {
       "localizations" : {
         "ja" : {
@@ -893,6 +933,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "動画"
+          }
+        }
+      }
+    },
+    "Voice input" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力"
+          }
+        }
+      }
+    },
+    "Voice input error" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力エラー"
+          }
+        }
+      }
+    },
+    "Voice input for %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力 %@"
+          }
+        }
+      }
+    },
+    "Voice input for the focused item" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力"
           }
         }
       }

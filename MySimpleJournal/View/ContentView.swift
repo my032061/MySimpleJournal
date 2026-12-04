@@ -374,7 +374,7 @@ struct AllJournalListView: View {
             }
         }
     }
-    #endif
+#endif
 }
 
 // MARK: - 共通行コンポーネント
