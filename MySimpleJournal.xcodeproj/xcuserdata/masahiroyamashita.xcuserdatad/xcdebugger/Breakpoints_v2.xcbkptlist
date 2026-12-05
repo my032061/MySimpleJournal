@@ -14,8 +14,8 @@
             filePath = "MySimpleJournal/View/ContentView.swift"
             startingColumnNumber = "9223372036854775807"
             endingColumnNumber = "9223372036854775807"
-            startingLineNumber = "281"
-            endingLineNumber = "281"
+            startingLineNumber = "288"
+            endingLineNumber = "288"
             landmarkName = "AllJournalListView"
             landmarkType = "14">
          </BreakpointContent>

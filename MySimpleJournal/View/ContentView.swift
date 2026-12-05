@@ -33,6 +33,8 @@ struct ContentView: View {
     @State private var isShowingAddSheet = false
     // ContentView に状態変数を追加
     @State private var pasteAlertMessage: String? = nil
+    // プロパティにフィルター状態の追加
+    @State private var filterStatus: StatusType? = nil
 
     var body: some View {
         NavigationStack {
@@ -53,10 +55,12 @@ struct ContentView: View {
                         items: itemsForSelectedDate,
                         onAddTapped: { isShowingAddSheet = true }
                     )
+                    // switch selectedTab 内の .list を更新
                 case .list:
                     AllJournalListView(
                         items: filteredAllItems,
                         filterLogType: $filterLogType,
+                        filterStatus: $filterStatus,
                         searchText: $searchText
                     )
                 case .stats:
@@ -107,15 +111,17 @@ struct ContentView: View {
         return allItems.filter { calendar.isDate($0.timestamp, inSameDayAs: selectedDate) }
     }
 
+    // filteredAllItems に matchesStatus 条件を追加
     private var filteredAllItems: [JournalModel] {
         allItems.filter { item in
             let matchesType = (filterLogType == nil) || (item.logType == filterLogType)
+            let matchesStatus = (filterStatus == nil) || (item.status == filterStatus) // ← 追加
             let matchesSearch = searchText.isEmpty
                 || item.displayTitle.localizedCaseInsensitiveContains(searchText)
                 || item.memo.localizedCaseInsensitiveContains(searchText)
                 || item.location.localizedCaseInsensitiveContains(searchText)
                 || item.author.localizedCaseInsensitiveContains(searchText)
-            return matchesType && matchesSearch
+            return matchesType && matchesStatus && matchesSearch
         }
     }
     
@@ -275,13 +281,15 @@ struct AllJournalListView: View {
     @Environment(\.modelContext) private var modelContext
     let items: [JournalModel]
     @Binding var filterLogType: LogType?
+    @Binding var filterStatus: StatusType? // ← 追加
     @Binding var searchText: String
 
     @State private var isBulkCopied = false
 
     /// フィルター（種別選択 または 検索ワード）が適用されているか判定
     private var isFiltered: Bool {
-        filterLogType != nil || !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        filterLogType != nil || filterStatus != nil // ← 追加
+        || !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
     
     var body: some View {
@@ -320,6 +328,40 @@ struct AllJournalListView: View {
                     //.help("フィルターされたレコードのメモをまとめてクリップボードにコピー")
                 }
                 #endif
+                
+                // 2段目：ステータスフィルター（ピッカー表示）＋ 件数・クリアボタン
+                HStack(spacing: 8) {
+                    Picker("Status", selection: $filterStatus) {
+                        Text("All Status").tag(StatusType?.none)
+                        Divider()
+                        ForEach(StatusType.allCases) { status in
+                            Text(status.displayName).tag(StatusType?.some(status))
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    #if os(macOS)
+                    .frame(maxWidth: 180)
+                    #endif
+                    
+                    Spacer()
+                    
+                    Text("\(items.count) item")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    
+                    if filterLogType != nil || filterStatus != nil {
+                        Button("Clear") {
+                            withAnimation {
+                                filterLogType = nil
+                                filterStatus = nil
+                            }
+                        }
+                        .font(.caption)
+                        .buttonStyle(.borderless)
+                    }
+                }
+                .padding(.vertical, 2)
             }
 
             Section {
@@ -379,6 +421,7 @@ struct AllJournalListView: View {
 
 // MARK: - 共通行コンポーネント
 struct JournalRowView: View {
+    @Environment(\.modelContext) private var modelContext // ← 追加
     let item: JournalModel
     var showDate: Bool = false
 
@@ -395,21 +438,42 @@ struct JournalRowView: View {
                     .lineLimit(1)
 
                 HStack(spacing: 8) {
-                    Text(item.logType.localizedTitle)
+                    Text(item.logType.displayName)
                         .font(.caption2)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(Color.accentColor.opacity(0.12))
                         .clipShape(Capsule())
-                    // 全タイプ共通でステータスを表示
-                    Text(item.status.localizedTitle)
-                        .font(.caption2)
+
+                    // ステータスバッジ（タップで直接ステータス変更可能）
+                    Menu {
+                        ForEach(StatusType.allCases) { st in
+                            Button {
+                                item.status = st
+                                try? modelContext.save()
+                            } label: {
+                                if item.status == st {
+                                    Label(st.displayName, systemImage: "checkmark")
+                                } else {
+                                    Text(st.displayName)
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 2) {
+                            Text(item.status.displayName)
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 8, weight: .bold))
+                        }
+                        .font(.caption2.bold())
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(item.status.dispColor.opacity(0.15))
                         .foregroundStyle(item.status.dispColor)
                         .clipShape(Capsule())
-                    
+                    }
+                    .buttonStyle(.plain)
+
                     if item.logType == .feedback {
                         Text("★\(item.starRate)")
                             .font(.caption)

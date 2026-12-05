@@ -87,8 +87,15 @@ final class SpeechRecognizerManager: ObservableObject {
             }
 
             inputNode.removeTap(onBus: 0)
-            inputNode.installTap(onBus: 0, bufferSize: 1024, format: recordingFormat) { buffer, _ in
-                request.append(buffer)
+            if #available(macOS 27.0, iOS 27.0, *) {
+                try inputNode.installAudioTap(onBus: 0, bufferSize: 1024, format: recordingFormat) { buffer, _ in
+                    let pcmBuffer = AVAudioPCMBuffer(copying: buffer)
+                    request.append(pcmBuffer)
+                }
+            } else {
+                inputNode.installTap(onBus: 0, bufferSize: 1024, format: recordingFormat) { buffer, _ in
+                    request.append(buffer)
+                }
             }
 
             audioEngine.prepare()
