@@ -1,7 +1,7 @@
 {
   "images" : [
     {
-      "filename" : "myJ 1.jpg",
+      "filename" : "MySimpleJournal.jpeg",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
@@ -13,7 +13,7 @@
           "value" : "dark"
         }
       ],
-      "filename" : "myJ.jpg",
+      "filename" : "MySimpleJournal 1.jpeg",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
@@ -25,7 +25,7 @@
           "value" : "tinted"
         }
       ],
-      "filename" : "myJ 2.jpg",
+      "filename" : "MySimpleJournal 2.jpeg",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
