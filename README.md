@@ -33,7 +33,7 @@
 本アプリのプライバシーに関するご質問・お問い合わせは、以下までご連絡ください。
 
 * **開発者**: Masahiro Yamashita
-* **連絡先**: [my.larssupport@gmail.com]
+* **連絡先**: <my.larssupport@gmail.com>
 
 制定日：2026年12月9日
 
@@ -72,6 +72,6 @@ We may update this Privacy Policy from time to time to reflect changes in the Ap
 If you have any questions or inquiries regarding this Privacy Policy, please contact:
 
 * **Developer**: Masahiro Yamashita
-* **Contact**: [my.larssupport@gmail.com]
+* **Contact**: <my.larssupport@gmail.com>
 
 Effective Date: December 9, 2026
