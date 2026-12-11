@@ -26,7 +26,10 @@ struct JournalEditorView: View {
 
     /// nil の場合は「新規追加」、値がある場合は「編集」モード
     let itemToEdit: JournalModel?
-
+    /// 2ペイン（編集＋プレビュー同時表示）に切り替える横幅のしきい値
+    private let splitLayoutThreshold: CGFloat = 820
+    // プロパティに追加
+    @State private var containerWidth: CGFloat = 960
     // 共通フィールド
     @State private var timestamp: Date
     @State private var logType: LogType
@@ -86,92 +89,103 @@ struct JournalEditorView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                #if os(macOS)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        editorSections
-                    }
-                    .padding(20)
-                }
-                #else
-                Form {
-                    editorSections
-                }
-                .formStyle(.grouped)
-                #endif
-            }
-            .navigationTitle(itemToEdit == nil ? "New record" : "Edit record")//"新規記録" : "記録を編集"
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
-                }
-
-                // 上部ツールバーの音声入力ボタン（フォーカス中の項目へ自動入力）
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        let target = focusedField ?? .memo
-                        toggleSpeechInput(for: target)
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: speechManager.isRecording ? "stop.circle.fill" : "mic.fill")
-                            #if os(macOS)
-                            Text(speechManager.isRecording ? "Stop" : "Voice input")//"停止" : "音声入力"
-                            #endif
+        GeometryReader { proxy in
+            let isSplitLayout = proxy.size.width >= splitLayoutThreshold
+            
+            NavigationStack {
+                Group {
+                    #if os(macOS)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 20) {
+                            editorSections(isSplitLayout: isSplitLayout)
                         }
-                        .foregroundStyle(speechManager.isRecording ? .red : .accentColor)
+                        .padding(20)
                     }
-                    .help(speechManager.isRecording ? "Stop voice input" : "Voice input for the focused item")//"音声入力を停止" : "フォーカス中の項目へ音声入力"
+                    #else
+                    Form {
+                        editorSections(isSplitLayout: isSplitLayout)
+                    }
+                    .formStyle(.grouped)
+                    #endif
                 }
-
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        save()
+                .navigationTitle(itemToEdit == nil ? "New record" : "Edit record")//"新規記録" : "記録を編集"
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") {
+                            dismiss()
+                        }
+                    }
+                    
+                    // 上部ツールバーの音声入力ボタン（フォーカス中の項目へ自動入力）
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            let target = focusedField ?? .memo
+                            toggleSpeechInput(for: target)
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: speechManager.isRecording ? "stop.circle.fill" : "mic.fill")
+                                #if os(macOS)
+                                Text(speechManager.isRecording ? "Stop" : "Voice input")//"停止" : "音声入力"
+                                #endif
+                            }
+                            .foregroundStyle(speechManager.isRecording ? .red : .accentColor)
+                        }
+                        .help(speechManager.isRecording ? "Stop voice input" : "Voice input for the focused item")//"音声入力を停止" : "フォーカス中の項目へ音声入力"
+                    }
+                    
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save") {
+                            save()
+                        }
                     }
                 }
-            }
-            .onDisappear {
-                if speechManager.isRecording {
-                    speechManager.stopRecording()
+                .onDisappear {
+                    if speechManager.isRecording {
+                        speechManager.stopRecording()
+                    }
                 }
+                .alert("Voice input error", isPresented: Binding(//音声入力エラー"
+                    get: { speechManager.errorMessage != nil },
+                    set: { if !$0 { speechManager.errorMessage = nil } }
+                                                                ))
+                        {
+                            Button("OK", role: .cancel) {}
+                        } message: {
+                            Text(speechManager.errorMessage ?? "")
+                        }
+                        .alert("Do you want to delete this record?", isPresented: $isShowingDeleteAlert) {//この記録を削除しますか？
+                            Button("Delete", role: .destructive) {
+                                deleteItem()
+                            }
+                            Button("Cancel", role: .cancel) {}
+                        } message: {
+                            Text("Deleting it will also remove it from iCloud.")//削除すると iCloud からも消去されます。
+                        }
             }
-            .alert("Voice input error", isPresented: Binding(//音声入力エラー"
-                get: { speechManager.errorMessage != nil },
-                set: { if !$0 { speechManager.errorMessage = nil } }
-            )) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(speechManager.errorMessage ?? "")
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.size.width
+            } action: { newWidth in
+                containerWidth = newWidth
             }
-            .alert("Do you want to delete this record?", isPresented: $isShowingDeleteAlert) {//この記録を削除しますか？
-                Button("Delete", role: .destructive) {
-                    deleteItem()
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Deleting it will also remove it from iCloud.")//削除すると iCloud からも消去されます。
-            }
+            #if os(macOS)
+            .frame(
+                minWidth: 640,
+                idealWidth: 960,
+                maxWidth: .infinity,
+                minHeight: 550,
+                idealHeight: 740,
+                maxHeight: .infinity
+            )
+            #endif
         }
-        #if os(macOS)
-        .frame(
-            minWidth: 620,
-            idealWidth: 760,
-            maxWidth: .infinity,
-            minHeight: 550,
-            idealHeight: 700,
-            maxHeight: .infinity
-        )
-        #endif
     }
 
     @ViewBuilder
-    private var editorSections: some View {
+    //private var editorSections: some View {
+    private func editorSections(isSplitLayout: Bool) -> some View {
         // 1. 基本情報（全タイプ共通：記録タイプ・タイトル・日時・ステータス）
         Section("Basic information") {//基本情報
             Picker("LogType", selection: $logType) {
@@ -255,48 +269,75 @@ struct JournalEditorView: View {
             }
         }
 
-        // 3. Markdown メモエディタ（編集 / プレビュー切り替えタブ付き）
+        // 3. Markdown メモエディタ（幅広時は左右2ペイン同時表示、狭幅時はタブ切り替え）
         Section {
             VStack(spacing: 0) {
-                HStack {
-                    Picker("Display mode", selection: $editorMode) { //表示モード
-                        ForEach(EditorPaneMode.allCases, id: \.self) { mode in
-                            Text(mode.rawValue).tag(mode)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 180)
-
-                    Spacer()
-                }
-                .padding(8)
-
-                if editorMode == .edit {
-                    Divider()
+                if isSplitLayout {
+                    // 【ワイド表示】常にツールバーを表示し、その下に編集＋プレビューを左右並べる
                     MarkdownToolbar(
                         text: $memo,
                         selectedRange: $selectedRange,
                         speechManager: speechManager
                     )
-                }
 
-                Divider()
+                    Divider()
 
-                if editorMode == .edit {
-                    CustomTextEditor(text: $memo, selectedRange: $selectedRange)
-                        .focused($focusedField, equals: .memo)
-                        .frame(minHeight: 240)
-                        .padding(6)
-                } else {
-                    Group {
-                        if memo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            Text("There is no content to preview.") //プレビューする内容がありません
-                                .foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, minHeight: 240, alignment: .center)
-                        } else {
-                            RichMarkdownViewer(markdownContent: memo)
-                                .frame(minHeight: 240)
+                    HStack(alignment: .top, spacing: 0) {
+                        // 左ペイン：編集エディタ
+                        VStack(alignment: .leading, spacing: 0) {
+                            paneHeader(title: "Edit", systemImage: "pencil")
+                            Divider()
+                            CustomTextEditor(text: $memo, selectedRange: $selectedRange)
+                                .focused($focusedField, equals: .memo)
+                                .frame(minHeight: 360, maxHeight: .infinity)
+                                .padding(6)
                         }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                        Divider()
+
+                        // 右ペイン：リアルタイムプレビュー
+                        VStack(alignment: .leading, spacing: 0) {
+                            paneHeader(title: "Preview", systemImage: "eye")
+                            Divider()
+                            previewContentView(minHeight: 360)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(colorScheme == .dark ? Color.black.opacity(0.15) : Color.secondary.opacity(0.04))
+                    }
+                } else {
+                    // 【ナロー表示】従来のタブ切り替え表示
+                    HStack {
+                        Picker("Editor Mode", selection: $editorMode) {
+                            ForEach(EditorPaneMode.allCases, id: \.self) { mode in
+                                Text(mode.rawValue).tag(mode)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: 180)
+
+                        Spacer()
+                    }
+                    .padding(8)
+
+                    if editorMode == .edit {
+                        Divider()
+                        MarkdownToolbar(
+                            text: $memo,
+                            selectedRange: $selectedRange,
+                            speechManager: speechManager
+                        )
+                    }
+
+                    Divider()
+
+                    if editorMode == .edit {
+                        CustomTextEditor(text: $memo, selectedRange: $selectedRange)
+                            .focused($focusedField, equals: .memo)
+                            .frame(minHeight: 260, maxHeight: .infinity)
+                            .padding(6)
+                    } else {
+                        previewContentView(minHeight: 260)
                     }
                 }
             }
@@ -309,7 +350,7 @@ struct JournalEditorView: View {
                     .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
             )
         } header: {
-            Text("Memo (Markdown supported)")//メモ (Markdown対応)
+            Text(isSplitLayout ? "Memo (Markdown editing / real-time preview)" : "Memo (Markdown supported)") //メモ (Markdown 編集 / リアルタイムプレビュー)" : "メモ (Markdown対応)
         }
 
         // 4. 編集モード時のみ削除ボタンを表示
@@ -326,6 +367,33 @@ struct JournalEditorView: View {
                 }
             }
         }
+    }
+    
+    @ViewBuilder
+    private func paneHeader(title: String, systemImage: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: systemImage)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(title)
+                .font(.caption.bold())
+                .foregroundStyle(.secondary)
+            Spacer()
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color.secondary.opacity(0.06))
+    }
+
+    @ViewBuilder
+    private func previewContentView(minHeight: CGFloat) -> some View {
+        if memo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            Text("There is no content to preview.") //プレビューする内容がありません
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity, alignment: .center)
+        } else {
+            RichMarkdownViewer(markdownContent: memo)
+                .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity, alignment: .topLeading)        }
     }
 
     // MARK: - 音声入力制御

@@ -457,6 +457,16 @@
         }
       }
     },
+    "Editor Mode" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編集"
+          }
+        }
+      }
+    },
     "Exercise" : {
       "localizations" : {
         "ja" : {
@@ -593,6 +603,16 @@
         }
       }
     },
+    "Memo (Markdown editing / real-time preview)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メモ (Markdown 編集 / リアルタイムプレビュー)\" : \"メモ (Markdown対応)"
+          }
+        }
+      }
+    },
     "Memo (Markdown supported)" : {
       "localizations" : {
         "ja" : {
@@ -679,6 +699,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "集計データがありません"
+          }
+        }
+      }
+    },
+    "No record found." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レコードが見つかりません"
           }
         }
       }

@@ -24,6 +24,10 @@ enum MainTab: String, CaseIterable, Identifiable {
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    #endif
+    
     @Query(sort: \JournalModel.timestamp, order: .reverse) private var allItems: [JournalModel]
 
     @State private var selectedTab: MainTab = .daily
@@ -53,7 +57,14 @@ struct ContentView: View {
                     DailyJournalView(
                         selectedDate: $selectedDate,
                         items: itemsForSelectedDate,
-                        onAddTapped: { isShowingAddSheet = true }
+                        onAddTapped: {
+                            // 編集ボタンのアクション内
+                            #if os(macOS)
+                            openNewEditor()//openWindow(id: "journal-editor")
+                            #else
+                            isShowingEditSheet = true
+                            #endif
+                        }
                     )
                     // switch selectedTab 内の .list を更新
                 case .list:
@@ -83,7 +94,11 @@ struct ContentView: View {
 
                     ToolbarItem(placement: .primaryAction) {
                         Button {
-                            isShowingAddSheet = true
+                            #if os(macOS)
+                            openNewEditor()
+                            #else
+                            isShowingEditSheet = true
+                            #endif
                         } label: {
                             Label("Add new log entry", systemImage: "plus") //新規ログ追加
                         }
@@ -146,6 +161,15 @@ struct ContentView: View {
         let newItem = JournalPasteParser.createModel(from: text, targetDate: targetTimestamp)
         modelContext.insert(newItem)
         try? modelContext.save()
+    }
+    
+    // 新規追加ボタンのアクションを共通化
+    private func openNewEditor() {
+        #if os(macOS)
+        openWindow(id: "journal-editor", value: EditorWindowPayload.create(targetDate: selectedDate))
+        #else
+        isShowingAddSheet = true
+        #endif
     }
 }
 
