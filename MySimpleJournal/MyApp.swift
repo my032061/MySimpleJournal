@@ -25,25 +25,23 @@ struct JournalApp: App {
     }()
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: "main") {
             ContentView()
         }
         .modelContainer(sharedModelContainer)
         
         // macOS 専用：独立したリサイズ可能な編集ウィンドウ
-        #if os(macOS)
         WindowGroup("Edit record", id: "journal-editor", for: EditorWindowPayload.self) { $payload in //記録の編集
             EditorWindowRootView(payload: payload)
                 .modelContainer(sharedModelContainer)
-                .frame(minWidth: 640, idealWidth: 960, maxWidth: .infinity, minHeight: 540, idealHeight: 740, maxHeight: .infinity)
         }
+        #if os(macOS)
         .defaultSize(width: 960, height: 740)
-        //.windowResizability(.contentMinSize)
+        .windowResizability(.contentMinSize)
         #endif
     }
 }
 
-#if os(macOS)
 /// ペイロードから新規作成 or 既存レコードを復元して JournalEditorView を表示するラッパー
 private struct EditorWindowRootView: View {
     @Environment(\.modelContext) private var modelContext
@@ -66,4 +64,4 @@ private struct EditorWindowRootView: View {
         }
     }
 }
-#endif
+

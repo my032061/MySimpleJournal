@@ -21,7 +21,9 @@ enum EditorFocusField: Hashable {
 
 struct JournalEditorView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.colorScheme) private var colorScheme
 
     /// nil の場合は「新規追加」、値がある場合は「編集」モード
@@ -94,19 +96,19 @@ struct JournalEditorView: View {
             
             NavigationStack {
                 Group {
-                    #if os(macOS)
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 20) {
+                    if usesWideScrollLayout {
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 20) {
+                                editorSections(isSplitLayout: isSplitLayout)
+                            }
+                            .padding(20)
+                        }
+                    } else {
+                        Form {
                             editorSections(isSplitLayout: isSplitLayout)
                         }
-                        .padding(20)
+                        .formStyle(.grouped)
                     }
-                    #else
-                    Form {
-                        editorSections(isSplitLayout: isSplitLayout)
-                    }
-                    .formStyle(.grouped)
-                    #endif
                 }
                 .navigationTitle(itemToEdit == nil ? "New record" : "Edit record")//"新規記録" : "記録を編集"
                 #if os(iOS)
@@ -115,7 +117,7 @@ struct JournalEditorView: View {
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") {
-                            dismiss()
+                            closeEditor()
                         }
                     }
                     
@@ -497,7 +499,7 @@ struct JournalEditorView: View {
         }
 
         try? modelContext.save()
-        dismiss()
+        closeEditor()
     }
 
     private func deleteItem() {
@@ -508,7 +510,28 @@ struct JournalEditorView: View {
             modelContext.delete(target)
             try? modelContext.save()
         }
-        dismiss()
+        closeEditor()
+    }
+    
+    private func closeEditor() {
+        #if os(macOS)
+        dismissWindow()
+        #else
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            openWindow(id: "main")
+            dismissWindow()
+        } else {
+            dismiss()
+        }
+        #endif
+    }
+    
+    private var usesWideScrollLayout: Bool {
+        #if os(macOS)
+        return true
+        #else
+        return UIDevice.current.userInterfaceIdiom == .pad
+        #endif
     }
 }
 

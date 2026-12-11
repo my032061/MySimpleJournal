@@ -24,9 +24,7 @@ enum MainTab: String, CaseIterable, Identifiable {
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
-    #if os(macOS)
     @Environment(\.openWindow) private var openWindow
-    #endif
     
     @Query(sort: \JournalModel.timestamp, order: .reverse) private var allItems: [JournalModel]
 
@@ -62,7 +60,7 @@ struct ContentView: View {
                             #if os(macOS)
                             openNewEditor()//openWindow(id: "journal-editor")
                             #else
-                            isShowingEditSheet = true
+                            isShowingAddSheet = true
                             #endif
                         }
                     )
@@ -94,11 +92,7 @@ struct ContentView: View {
 
                     ToolbarItem(placement: .primaryAction) {
                         Button {
-                            #if os(macOS)
                             openNewEditor()
-                            #else
-                            isShowingEditSheet = true
-                            #endif
                         } label: {
                             Label("Add new log entry", systemImage: "plus") //新規ログ追加
                         }
@@ -168,7 +162,11 @@ struct ContentView: View {
         #if os(macOS)
         openWindow(id: "journal-editor", value: EditorWindowPayload.create(targetDate: selectedDate))
         #else
-        isShowingAddSheet = true
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            openWindow(id: "journal-editor", value: EditorWindowPayload.create(targetDate: selectedDate))
+        } else {
+            isShowingAddSheet = true
+        }
         #endif
     }
 }

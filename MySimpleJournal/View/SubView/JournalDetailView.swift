@@ -10,9 +10,7 @@ import SwiftData
 struct JournalDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    #if os(macOS)
     @Environment(\.openWindow) private var openWindow
-    #endif
 
     let item: JournalModel
     @State private var isShowingEditSheet = false
@@ -112,7 +110,11 @@ struct JournalDetailView: View {
                     #if os(macOS)
                     openWindow(id: "journal-editor", value: EditorWindowPayload.edit(itemID: item.persistentModelID))
                     #else
-                    isShowingEditSheet = true
+                    if UIDevice.current.userInterfaceIdiom == .pad {
+                        openWindow(id: "journal-editor", value: EditorWindowPayload.edit(itemID: item.persistentModelID))
+                    } else {
+                        isShowingEditSheet = true
+                    }
                     #endif
                 } label: {
                     Label("Edit", systemImage: "pencil")
