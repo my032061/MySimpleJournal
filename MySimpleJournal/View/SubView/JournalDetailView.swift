@@ -110,11 +110,7 @@ struct JournalDetailView: View {
                     #if os(macOS)
                     openWindow(id: "journal-editor", value: EditorWindowPayload.edit(itemID: item.persistentModelID))
                     #else
-                    if UIDevice.current.userInterfaceIdiom == .pad {
-                        openWindow(id: "journal-editor", value: EditorWindowPayload.edit(itemID: item.persistentModelID))
-                    } else {
-                        isShowingEditSheet = true
-                    }
+                    isShowingEditSheet = true
                     #endif
                 } label: {
                     Label("Edit", systemImage: "pencil")
@@ -129,9 +125,12 @@ struct JournalDetailView: View {
                 }
             }
         }
+        #if os(iOS)
         .sheet(isPresented: $isShowingEditSheet) {
             JournalEditorView(itemToEdit: item)
+                .presentationSizing(.page)
         }
+        #endif
         .alert("Do you want to delete the record?", isPresented: $isShowingDeleteAlert) { //記録を削除しますか？
             Button("delete", role: .destructive) {
                 modelContext.delete(item)

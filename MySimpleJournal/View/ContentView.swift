@@ -56,15 +56,10 @@ struct ContentView: View {
                         selectedDate: $selectedDate,
                         items: itemsForSelectedDate,
                         onAddTapped: {
-                            // 編集ボタンのアクション内
-                            #if os(macOS)
-                            openNewEditor()//openWindow(id: "journal-editor")
-                            #else
-                            isShowingAddSheet = true
-                            #endif
+                            openNewEditor()
                         }
                     )
-                    // switch selectedTab 内の .list を更新
+                // switch selectedTab 内の .list を更新
                 case .list:
                     AllJournalListView(
                         items: filteredAllItems,
@@ -108,10 +103,13 @@ struct ContentView: View {
             } message: {
                 Text(pasteAlertMessage ?? "")
             }
+            #if os(iOS)
             .sheet(isPresented: $isShowingAddSheet) {
                 // 新規追加画面（選択中の日付を初期値として渡す）
                 JournalEditorView(targetDate: selectedDate)
+                    .presentationSizing(.page)
             }
+            #endif
         }
     }
 
@@ -162,11 +160,7 @@ struct ContentView: View {
         #if os(macOS)
         openWindow(id: "journal-editor", value: EditorWindowPayload.create(targetDate: selectedDate))
         #else
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            openWindow(id: "journal-editor", value: EditorWindowPayload.create(targetDate: selectedDate))
-        } else {
-            isShowingAddSheet = true
-        }
+        isShowingAddSheet = true
         #endif
     }
 }

@@ -23,7 +23,9 @@ struct JournalEditorView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
+    #if os(macOS)
     @Environment(\.dismissWindow) private var dismissWindow
+    #endif
     @Environment(\.colorScheme) private var colorScheme
 
     /// nil の場合は「新規追加」、値がある場合は「編集」モード
@@ -517,12 +519,7 @@ struct JournalEditorView: View {
         #if os(macOS)
         dismissWindow()
         #else
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            openWindow(id: "main")
-            dismissWindow()
-        } else {
-            dismiss()
-        }
+        dismiss()
         #endif
     }
     

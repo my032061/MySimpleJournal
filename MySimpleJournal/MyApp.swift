@@ -31,11 +31,11 @@ struct JournalApp: App {
         .modelContainer(sharedModelContainer)
         
         // macOS 専用：独立したリサイズ可能な編集ウィンドウ
+        #if os(macOS)
         WindowGroup("Edit record", id: "journal-editor", for: EditorWindowPayload.self) { $payload in //記録の編集
             EditorWindowRootView(payload: payload)
                 .modelContainer(sharedModelContainer)
         }
-        #if os(macOS)
         .defaultSize(width: 960, height: 740)
         .windowResizability(.contentMinSize)
         #endif
