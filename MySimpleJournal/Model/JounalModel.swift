@@ -143,7 +143,7 @@ enum StatusType: String, CaseIterable, Codable, Identifiable {
     var dispColor: Color {
         switch self {
         case .open: return .purple
-        case .doing: return .blue
+        case .doing: return .cyan
         case .done: return .green
         }
 

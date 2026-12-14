@@ -187,7 +187,7 @@ struct JournalStatsView: View {
                         VStack {
                             Text("\(count)")
                                 .font(.title3.bold())
-                            Text(st.displayName)
+                            Text(st.localizedTitle)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -215,7 +215,7 @@ struct JournalStatsView: View {
                             VStack {
                                 Text("\(count)")
                                     .font(.title3.bold())
-                                Text(st.displayName)
+                                Text(st.localizedTitle)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -241,7 +241,7 @@ struct JournalStatsView: View {
                         let count = activities.filter { $0.activityType == act }.count
                         if count > 0 {
                             HStack {
-                                Text(act.displayName)
+                                Text(act.localizedTitle)
                                     .font(.subheadline)
                                 Spacer()
                                 Text("\(count)times") //回

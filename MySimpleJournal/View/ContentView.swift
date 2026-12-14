@@ -19,8 +19,19 @@ enum MainTab: String, CaseIterable, Identifiable {
             return "Stats"
         }
     }
+    
+    /// TabBar 用の SF Symbols アイコン
+    var systemImage: String {
+        switch self {
+        case .daily:
+            return "calendar"
+        case .list:
+            return "list.bullet"
+        case .stats:
+            return "chart.bar"
+        }
+    }
 }
-
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
@@ -44,16 +55,91 @@ struct ContentView: View {
     }
     #endif
 
-    /// iPhone ではタイトル文字を空にして上部の余白を削減
-    private var navigationTitleText: String {
+    var body: some View {
+        Group {
+            #if os(iOS)
+            iosTabBody
+            #else
+            macOSBody
+            #endif
+        }
+        .alert("Paste error", isPresented: Binding(
+            get: { pasteAlertMessage != nil },
+            set: { if !$0 { pasteAlertMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(pasteAlertMessage ?? "")
+        }
         #if os(iOS)
-        return isIPhone ? "" : String(localized:selectedTab.localizedTitle)
-        #else
-        return String(localized:selectedTab.localizedTitle)
+        .sheet(isPresented: $isShowingAddSheet) {
+            JournalEditorView(targetDate: selectedDate)
+                .presentationSizing(.page)
+        }
         #endif
     }
 
-    var body: some View {
+    // MARK: - iOS (iPhone / iPad): TabBar ナビゲーション
+    #if os(iOS)
+    private var iosTabBody: some View {
+        TabView(selection: $selectedTab) {
+            // 1. Daily タブ
+            NavigationStack {
+                DailyJournalView(
+                    selectedDate: $selectedDate,
+                    items: itemsForSelectedDate,
+                    onAddTapped: {
+                        openNewEditor()
+                    }
+                )
+                .navigationTitle(isIPhone ? "" : String(localized: MainTab.daily.localizedTitle))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    dailyToolbarItems
+                }
+            }
+            .tabItem {
+                Label(MainTab.daily.localizedTitle, systemImage: MainTab.daily.systemImage)
+            }
+            .tag(MainTab.daily)
+
+            // 2. List タブ
+            NavigationStack {
+                AllJournalListView(
+                    items: filteredAllItems,
+                    filterLogType: $filterLogType,
+                    filterStatus: $filterStatus,
+                    searchText: $searchText
+                )
+                .navigationTitle(isIPhone ? "" : String(localized: MainTab.list.localizedTitle))
+                .navigationBarTitleDisplayMode(.inline)
+                #if os(iOS)
+                .toolbarVisibility(isIPhone ? .hidden : .visible, for: .navigationBar)
+                #endif
+            }
+            .tabItem {
+                Label(MainTab.list.localizedTitle, systemImage: MainTab.list.systemImage)
+            }
+            .tag(MainTab.list)
+
+            // 3. Stats タブ
+            NavigationStack {
+                JournalStatsView()
+                    .navigationTitle(isIPhone ? "" : String(localized: MainTab.stats.localizedTitle))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbarVisibility(isIPhone ? .hidden : .visible, for: .navigationBar)
+            }
+            .tabItem {
+                Label(MainTab.stats.localizedTitle, systemImage: MainTab.stats.systemImage)
+            }
+            .tag(MainTab.stats)
+        }
+    }
+    #endif
+
+    // MARK: - macOS: セグメント Picker ナビゲーション
+    #if os(macOS)
+    private var macOSBody: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 Picker("Display mode", selection: $selectedTab) {
@@ -74,7 +160,6 @@ struct ContentView: View {
                             openNewEditor()
                         }
                     )
-                // switch selectedTab 内の .list を更新
                 case .list:
                     AllJournalListView(
                         items: filteredAllItems,
@@ -86,66 +171,49 @@ struct ContentView: View {
                     JournalStatsView()
                 }
             }
-            .navigationTitle(navigationTitleText)
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            // iPhone かつ「日別表示」以外（ツールバーボタンが不要なタブ）はナビゲーションバー自体を非表示にして最大化
-            .toolbarVisibility(
-                (isIPhone && selectedTab != .daily) ? .hidden : .visible,
-                for: .navigationBar
-            )
-            #endif
-            // ContentView の .toolbar 内にペーストボタンを追加
+            .navigationTitle(String(localized: selectedTab.localizedTitle))
             .toolbar {
                 if selectedTab == .daily {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button {
-                            pasteFromClipboard()
-                        } label: {
-                            Label("Paste and add", systemImage: "doc.on.clipboard") //ペーストして追加
-                        }
-                        .keyboardShortcut("v", modifiers: .command)
-                        .help("Add a record from the clipboard contents(⌘V)") //クリップボードの内容からレコードを追加
-                    }
-
-                    ToolbarItem(placement: .primaryAction) {
-                        Button {
-                            openNewEditor()
-                        } label: {
-                            Label("Add new log entry", systemImage: "plus") //新規ログ追加
-                        }
-                        .keyboardShortcut("n", modifiers: .command)
-                    }
+                    dailyToolbarItems
                 }
             }
-            .alert("Paste error", isPresented: Binding( //ペーストエラー
-                get: { pasteAlertMessage != nil },
-                set: { if !$0 { pasteAlertMessage = nil } }
-            )) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(pasteAlertMessage ?? "")
+        }
+    }
+    #endif
+
+    // MARK: - 共通ツールバー（Daily タブ用）
+    @ToolbarContentBuilder
+    private var dailyToolbarItems: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            Button {
+                pasteFromClipboard()
+            } label: {
+                Label("Paste and add", systemImage: "doc.on.clipboard")
             }
-            #if os(iOS)
-            .sheet(isPresented: $isShowingAddSheet) {
-                // 新規追加画面（選択中の日付を初期値として渡す）
-                JournalEditorView(targetDate: selectedDate)
-                    .presentationSizing(.page)
+            .keyboardShortcut("v", modifiers: .command)
+            .help("Add a record from the clipboard contents(⌘V)")
+        }
+
+        ToolbarItem(placement: .primaryAction) {
+            Button {
+                openNewEditor()
+            } label: {
+                Label("Add new log entry", systemImage: "plus")
             }
-            #endif
+            .keyboardShortcut("n", modifiers: .command)
         }
     }
 
+    // MARK: - フィルタリング・アクション
     private var itemsForSelectedDate: [JournalModel] {
         let calendar = Calendar.current
         return allItems.filter { calendar.isDate($0.timestamp, inSameDayAs: selectedDate) }
     }
-
     // filteredAllItems に matchesStatus 条件を追加
     private var filteredAllItems: [JournalModel] {
         allItems.filter { item in
             let matchesType = (filterLogType == nil) || (item.logType == filterLogType)
-            let matchesStatus = (filterStatus == nil) || (item.status == filterStatus) // ← 追加
+            let matchesStatus = (filterStatus == nil) || (item.status == filterStatus)
             let matchesSearch = searchText.isEmpty
                 || item.displayTitle.localizedCaseInsensitiveContains(searchText)
                 || item.memo.localizedCaseInsensitiveContains(searchText)
@@ -159,7 +227,7 @@ struct ContentView: View {
     private func pasteFromClipboard() {
         guard let text = ClipboardHelper.paste(),
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            pasteAlertMessage = "There is no text available to paste from the clipboard."//クリップボードに貼り付け可能なテキストがありません。
+            pasteAlertMessage = "There is no text available to paste from the clipboard."
             return
         }
 
@@ -187,7 +255,6 @@ struct ContentView: View {
         #endif
     }
 }
-
 // MARK: - 2. 日別表示ビュー
 struct DailyJournalView: View {
     @Binding var selectedDate: Date
@@ -334,6 +401,7 @@ struct AllJournalListView: View {
     @Binding var searchText: String
 
     @State private var isBulkCopied = false
+    @FocusState private var isSearchFocused: Bool // ← 追加
 
     /// フィルター（種別選択 または 検索ワード）が適用されているか判定
     private var isFiltered: Bool {
@@ -342,96 +410,151 @@ struct AllJournalListView: View {
     }
     
     var body: some View {
-        List {
-            Section {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        FilterChip(title: "All", isSelected: filterLogType == nil) {
-                            filterLogType = nil
-                        }
-                        ForEach(LogType.allCases) { type in
-                            FilterChip(title: type.displayName, isSelected: filterLogType == type) {
-                                filterLogType = type
-                            }
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
-                
-                // macOSのみ：フィルター適用中かつ該当レコードがある場合に一括コピーボタンを表示
-                #if os(macOS)
-                if isFiltered && !items.isEmpty {
-                    Button {
-                        copyFilteredMemos()
-                    } label: {
-                        Label(
-                            isBulkCopied ? "Copy complete (\(items.count)item)" : "Copy all notes (\(items.count)item)",
-                            //isBulkCopied ? "コピー完了 (\(items.count)件)" : "メモを一括コピー (\(items.count)件)",
-                            systemImage: isBulkCopied ? "checkmark" : "doc.on.doc"
-                        )
-                        .font(.caption.bold())
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                    .help("Copy notes from the filtered records to the clipboard")
-                    //.help("フィルターされたレコードのメモをまとめてクリップボードにコピー")
-                }
-                #endif
-                
-                // 2段目：ステータスフィルター（ピッカー表示）＋ 件数・クリアボタン
+        VStack(spacing: 0) {
+#if os(iOS)
+            if UIDevice.current.userInterfaceIdiom == .phone {
                 HStack(spacing: 8) {
-                    Picker("Status", selection: $filterStatus) {
-                        Text("All Status").tag(StatusType?.none)
-                        Divider()
-                        ForEach(StatusType.allCases) { status in
-                            Text(status.displayName).tag(StatusType?.some(status))
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundStyle(.secondary)
+                        TextField("Search by title, body, or location", text: $searchText)
+                            .focused($isSearchFocused)
+                            .submitLabel(.search)
+                            .onSubmit {
+                                isSearchFocused = false
+                            }
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        if !searchText.isEmpty {
+                            Button {
+                                searchText = ""
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                    #if os(macOS)
-                    .frame(maxWidth: 180)
-                    #endif
-                    
-                    Spacer()
-                    
-                    Text("\(items.count) item")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    
-                    if filterLogType != nil || filterStatus != nil {
-                        Button("Clear") {
-                            withAnimation {
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(Color(.secondarySystemBackground))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+
+                    // フォーカス中または検索文字があるときに「Cancel」ボタンを表示
+                    if isSearchFocused || !searchText.isEmpty {
+                        Button("Cancel") {
+                            searchText = ""
+                            isSearchFocused = false
+                        }
+                        .font(.subheadline)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                    }
+                }
+                .animation(.easeInOut(duration: 0.2), value: isSearchFocused)
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+                .padding(.bottom, 4)
+            }
+#endif
+            List {
+                Section {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            FilterChip(title: "All", isSelected: filterLogType == nil) {
                                 filterLogType = nil
-                                filterStatus = nil
+                            }
+                            ForEach(LogType.allCases) { type in
+                                FilterChip(title: type.displayName, isSelected: filterLogType == type) {
+                                    filterLogType = type
+                                }
                             }
                         }
-                        .font(.caption)
-                        .buttonStyle(.borderless)
+                        .padding(.vertical, 4)
                     }
-                }
-                .padding(.vertical, 2)
-            }
-
-            Section {
-                ForEach(items) { item in
-                    NavigationLink {
-                        JournalDetailView(item: item)
-                    } label: {
-                        JournalRowView(item: item, showDate: true)
-                    }
-                    .contextMenu {
+                    
+                    // macOSのみ：フィルター適用中かつ該当レコードがある場合に一括コピーボタンを表示
+#if os(macOS)
+                    if isFiltered && !items.isEmpty {
                         Button {
-                            ClipboardHelper.copy(item.formattedTextForCopy)
+                            copyFilteredMemos()
                         } label: {
-                            Label("copy", systemImage: "doc.on.doc")
+                            Label(
+                                isBulkCopied ? "Copy complete (\(items.count)item)" : "Copy all notes (\(items.count)item)",
+                                //isBulkCopied ? "コピー完了 (\(items.count)件)" : "メモを一括コピー (\(items.count)件)",
+                                systemImage: isBulkCopied ? "checkmark" : "doc.on.doc"
+                            )
+                            .font(.caption.bold())
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                        .help("Copy notes from the filtered records to the clipboard")
+                        //.help("フィルターされたレコードのメモをまとめてクリップボードにコピー")
+                    }
+#endif
+                    
+                    // 2段目：ステータスフィルター（ピッカー表示）＋ 件数・クリアボタン
+                    HStack(spacing: 8) {
+                        Picker("Status", selection: $filterStatus) {
+                            Text("All Status").tag(StatusType?.none)
+                            Divider()
+                            ForEach(StatusType.allCases) { status in
+                                Text(status.localizedTitle).tag(StatusType?.some(status))
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .labelsHidden()
+#if os(macOS)
+                        .frame(maxWidth: 180)
+#endif
+                        
+                        Spacer()
+                        
+                        Text("\(items.count) item")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        
+                        if filterLogType != nil || filterStatus != nil {
+                            Button("Clear") {
+                                withAnimation {
+                                    filterLogType = nil
+                                    filterStatus = nil
+                                }
+                            }
+                            .font(.caption)
+                            .buttonStyle(.borderless)
                         }
                     }
+                    .padding(.vertical, 2)
                 }
-                .onDelete(perform: deleteItems)
+                
+                Section {
+                    ForEach(items) { item in
+                        NavigationLink {
+                            JournalDetailView(item: item)
+                        } label: {
+                            JournalRowView(item: item, showDate: true)
+                        }
+                        .contextMenu {
+                            Button {
+                                ClipboardHelper.copy(item.formattedTextForCopy)
+                            } label: {
+                                Label("copy", systemImage: "doc.on.doc")
+                            }
+                        }
+                    }
+                    .onDelete(perform: deleteItems)
+                }
             }
+            
+            #if os(iOS)
+            .scrollDismissesKeyboard(.interactively) // ← スクロールでキーボードを閉じる
+            .listSectionSpacing(.compact)
+            .contentMargins(.top, 4, for: .scrollContent)
+            .modifier(IPadSearchableModifier(searchText: $searchText))
+            #else
+            .searchable(text: $searchText, prompt: "Search by title, body, or location")
+            #endif
         }
-        .searchable(text: $searchText, prompt: "Search by title, body, or location") //タイトル・本文・場所で検索
     }
 
     private func deleteItems(offsets: IndexSet) {
@@ -441,7 +564,20 @@ struct AllJournalListView: View {
         try? modelContext.save()
     }
     
-#if os(macOS)
+    #if os(iOS)
+    private struct IPadSearchableModifier: ViewModifier {
+        @Binding var searchText: String
+        func body(content: Content) -> some View {
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                content.searchable(text: $searchText, prompt: "Search by title, body, or location")
+            } else {
+                content
+            }
+        }
+    }
+    #endif
+    
+    #if os(macOS)
     /// フィルターされたレコードのメモをまとめてクリップボードにコピー
     private func copyFilteredMemos() {
         let combinedText = items.map { item -> String in
@@ -487,7 +623,7 @@ struct JournalRowView: View {
                     .lineLimit(1)
 
                 HStack(spacing: 8) {
-                    Text(item.logType.displayName)
+                    Text(item.logType.localizedTitle)
                         .font(.caption2)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
@@ -510,7 +646,7 @@ struct JournalRowView: View {
                         }
                     } label: {
                         HStack(spacing: 2) {
-                            Text(item.status.displayName)
+                            Text(item.status.localizedTitle)
                             Image(systemName: "chevron.down")
                                 .font(.system(size: 8, weight: .bold))
                         }
