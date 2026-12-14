@@ -201,79 +201,83 @@ struct DailyJournalView: View {
 
     var body: some View {
         List {
+            // スリム化した日付ナビゲーションバー
             Section {
-                VStack(spacing: 12) {
-                    // 日付ナビゲーションバー（前日 / DatePicker / 翌日 ＋ 今日へ）
-                    HStack(spacing: 8) {
+                VStack(spacing: 8) {
+                    HStack(spacing: 6) {
                         Button {
                             moveDate(byDays: -1)
                         } label: {
                             Image(systemName: "chevron.left")
-                                .font(.body.weight(.semibold))
+                                .font(.subheadline.weight(.semibold))
                                 .frame(width: 28, height: 28)
-                                .background(.blue, in: Circle())
-                       }
-                        .buttonStyle(.plain)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
                         .keyboardShortcut(.leftArrow, modifiers: .command)
-                        .help("previous day (⌘←)") //前日へ
+                        .help("previous day (⌘←)")
 
-                        Spacer()
-                        HStack(spacing: 6) {
-                            Image(systemName: "calendar")
-                                .foregroundStyle(.teal)
-                            
-                            DatePicker(
-                                "",
-                                selection: $selectedDate,
-                                displayedComponents: [.date]
-                            )
-                            .labelsHidden()
-                            .datePickerStyle(.compact)
-                        }
+                        Spacer(minLength: 4)
 
-                        Spacer()
+                        DatePicker(
+                            "",
+                            selection: $selectedDate,
+                            displayedComponents: [.date]
+                        )
+                        .labelsHidden()
+                        .datePickerStyle(.compact)
+                        .controlSize(.small)
 
-                        if !isToday {
-                            Button {
-                                withAnimation {
-                                    selectedDate = Date()
-                                }
-                            } label: {
-                                Text("Today")
-                                    .font(.caption.bold())
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.small)
-                            .transition(.scale.combined(with: .opacity))
-                        }
+                        Spacer(minLength: 4)
 
                         Button {
                             moveDate(byDays: 1)
                         } label: {
                             Image(systemName: "chevron.right")
-                                .font(.body.weight(.semibold))
+                                .font(.subheadline.weight(.semibold))
                                 .frame(width: 28, height: 28)
-                                .background(.blue, in: Circle())
+                                .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.borderless)
                         .keyboardShortcut(.rightArrow, modifiers: .command)
                         .help("next day (⌘→)")
                     }
 
+                    if !isToday {
+                        Button {
+                            withAnimation {
+                                selectedDate = Date()
+                            }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "arrow.uturn.backward.circle.fill")
+                                Text("Today")
+                                    .fontWeight(.bold)
+                            }
+                            .font(.caption)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 32)
+                            .background(Color.teal)
+                            .foregroundStyle(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
-                .padding(.vertical, 4)
+                .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
             }
 
+            // 記録一覧セクション
             Section {
                 if items.isEmpty {
                     VStack(spacing: 12) {
-                        Text("There is no record for this day.") //この日の記録はありません
+                        Text("There is no record for this day.")
                             .foregroundStyle(.secondary)
                         Button {
                             onAddTapped()
                         } label: {
-                            Label("Add a log for this day", systemImage: "plus.circle.fill") //この日にログを追加
-                                .frame(maxWidth: .infinity)
+                            Label("Add a log for this day", systemImage: "plus.circle.fill")
                         }
                         .buttonStyle(.borderedProminent)
                     }
@@ -296,15 +300,21 @@ struct DailyJournalView: View {
                     }
                 }
             } header: {
-                HStack {
+                HStack(spacing: 8) {
                     Text(selectedDate.formatted(date: .long, time: .omitted))
+
                     Spacer()
+
                     Text("\(items.count)item")
                 }
             }
         }
+        #if os(iOS)
+        .listSectionSpacing(.compact)
+        .contentMargins(.top, 4, for: .scrollContent)
+        #endif
     }
-
+    
     /// 指定した日数だけ日付を前後に移動
     private func moveDate(byDays days: Int) {
         if let newDate = Calendar.current.date(byAdding: .day, value: days, to: selectedDate) {

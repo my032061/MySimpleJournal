@@ -968,7 +968,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今日"
+            "value" : "今日へ"
           }
         }
       }
@@ -1003,17 +1003,6 @@
         }
       }
     },
-    "Voice input" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声入力"
-          }
-        }
-      }
-    },
     "Voice input error" : {
       "localizations" : {
         "ja" : {
@@ -1030,17 +1019,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "音声入力 %@"
-          }
-        }
-      }
-    },
-    "Voice input for the focused item" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声入力"
           }
         }
       }
