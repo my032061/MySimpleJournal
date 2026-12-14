@@ -38,6 +38,21 @@ struct ContentView: View {
     // プロパティにフィルター状態の追加
     @State private var filterStatus: StatusType? = nil
 
+    #if os(iOS)
+    private var isIPhone: Bool {
+        UIDevice.current.userInterfaceIdiom == .phone
+    }
+    #endif
+
+    /// iPhone ではタイトル文字を空にして上部の余白を削減
+    private var navigationTitleText: String {
+        #if os(iOS)
+        return isIPhone ? "" : String(localized:selectedTab.localizedTitle)
+        #else
+        return String(localized:selectedTab.localizedTitle)
+        #endif
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -71,7 +86,15 @@ struct ContentView: View {
                     JournalStatsView()
                 }
             }
-            .navigationTitle(selectedTab.localizedTitle)
+            .navigationTitle(navigationTitleText)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            // iPhone かつ「日別表示」以外（ツールバーボタンが不要なタブ）はナビゲーションバー自体を非表示にして最大化
+            .toolbarVisibility(
+                (isIPhone && selectedTab != .daily) ? .hidden : .visible,
+                for: .navigationBar
+            )
+            #endif
             // ContentView の .toolbar 内にペーストボタンを追加
             .toolbar {
                 if selectedTab == .daily {

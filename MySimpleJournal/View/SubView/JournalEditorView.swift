@@ -123,23 +123,6 @@ struct JournalEditorView: View {
                         }
                     }
                     
-                    // 上部ツールバーの音声入力ボタン（フォーカス中の項目へ自動入力）
-                    ToolbarItem(placement: .primaryAction) {
-                        Button {
-                            let target = focusedField ?? .memo
-                            toggleSpeechInput(for: target)
-                        } label: {
-                            HStack(spacing: 4) {
-                                Image(systemName: speechManager.isRecording ? "stop.circle.fill" : "mic.fill")
-                                #if os(macOS)
-                                Text(speechManager.isRecording ? "Stop" : "Voice input")//"停止" : "音声入力"
-                                #endif
-                            }
-                            .foregroundStyle(speechManager.isRecording ? .red : .accentColor)
-                        }
-                        .help(speechManager.isRecording ? "Stop voice input" : "Voice input for the focused item")//"音声入力を停止" : "フォーカス中の項目へ音声入力"
-                    }
-                    
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Save") {
                             save()

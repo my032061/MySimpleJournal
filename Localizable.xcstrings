@@ -1004,6 +1004,7 @@
       }
     },
     "Voice input" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -1034,6 +1035,7 @@
       }
     },
     "Voice input for the focused item" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
