@@ -276,24 +276,29 @@ struct DailyJournalView: View {
                             moveDate(byDays: -1)
                         } label: {
                             Image(systemName: "chevron.left")
-                                .font(.subheadline.weight(.semibold))
+                                .font(.subheadline.bold())
                                 .frame(width: 28, height: 28)
-                                .contentShape(Rectangle())
+                                .contentShape(Circle())
                         }
                         .buttonStyle(.borderless)
                         .keyboardShortcut(.leftArrow, modifiers: .command)
                         .help("previous day (⌘←)")
 
                         Spacer(minLength: 4)
-
-                        DatePicker(
-                            "",
-                            selection: $selectedDate,
-                            displayedComponents: [.date]
-                        )
-                        .labelsHidden()
-                        .datePickerStyle(.compact)
-                        .controlSize(.small)
+                        
+                        HStack {
+                            Image(systemName: "calendar")
+                                .foregroundStyle(.teal)
+                            
+                            DatePicker(
+                                "",
+                                selection: $selectedDate,
+                                displayedComponents: [.date]
+                            )
+                            .labelsHidden()
+                            .datePickerStyle(.compact)
+                            .controlSize(.small)
+                        }
 
                         Spacer(minLength: 4)
 
@@ -301,9 +306,9 @@ struct DailyJournalView: View {
                             moveDate(byDays: 1)
                         } label: {
                             Image(systemName: "chevron.right")
-                                .font(.subheadline.weight(.semibold))
+                                .font(.subheadline.bold())
                                 .frame(width: 28, height: 28)
-                                .contentShape(Rectangle())
+                                .contentShape(Circle())
                         }
                         .buttonStyle(.borderless)
                         .keyboardShortcut(.rightArrow, modifiers: .command)
@@ -379,6 +384,8 @@ struct DailyJournalView: View {
         #if os(iOS)
         .listSectionSpacing(.compact)
         .contentMargins(.top, 4, for: .scrollContent)
+        .simultaneousGesture(dateSwipeGesture)
+        .sensoryFeedback(.selection, trigger: selectedDate)
         #endif
     }
     
@@ -390,6 +397,28 @@ struct DailyJournalView: View {
             }
         }
     }
+
+    // DailyJournalView.swift（iOS 用の安全なスワイプ判定）
+    #if os(iOS)
+    private var dateSwipeGesture: some Gesture {
+        DragGesture(minimumDistance: 30, coordinateSpace: .local)
+            .onEnded { value in
+                let horizontal = value.translation.width
+                let vertical = value.translation.height
+
+                // 縦スクロールとの誤爆を防ぐ（横移動が60pt以上、かつ縦移動の2倍以上）
+                guard abs(horizontal) > 60, abs(horizontal) > abs(vertical) * 2 else { return }
+
+                if horizontal < 0 {
+                    // 左へスワイプ → 翌日へ
+                    moveDate(byDays: 1)
+                } else {
+                    // 右へスワイプ → 前日へ
+                    moveDate(byDays: -1)
+                }
+            }
+    }
+    #endif
 }
 
 // MARK: - 1. 一覧表示ビュー
@@ -411,7 +440,7 @@ struct AllJournalListView: View {
     
     var body: some View {
         VStack(spacing: 0) {
-#if os(iOS)
+            #if os(iOS)
             if UIDevice.current.userInterfaceIdiom == .phone {
                 HStack(spacing: 8) {
                     HStack(spacing: 8) {
@@ -455,7 +484,7 @@ struct AllJournalListView: View {
                 .padding(.top, 6)
                 .padding(.bottom, 4)
             }
-#endif
+            #endif
             List {
                 Section {
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -464,7 +493,7 @@ struct AllJournalListView: View {
                                 filterLogType = nil
                             }
                             ForEach(LogType.allCases) { type in
-                                FilterChip(title: type.displayName, isSelected: filterLogType == type) {
+                                FilterChip(title: String(localized: type.localizedTitle), isSelected: filterLogType == type) {
                                     filterLogType = type
                                 }
                             }
@@ -473,7 +502,7 @@ struct AllJournalListView: View {
                     }
                     
                     // macOSのみ：フィルター適用中かつ該当レコードがある場合に一括コピーボタンを表示
-#if os(macOS)
+                    #if os(macOS)
                     if isFiltered && !items.isEmpty {
                         Button {
                             copyFilteredMemos()
@@ -490,12 +519,13 @@ struct AllJournalListView: View {
                         .help("Copy notes from the filtered records to the clipboard")
                         //.help("フィルターされたレコードのメモをまとめてクリップボードにコピー")
                     }
-#endif
+                    #endif
                     
                     // 2段目：ステータスフィルター（ピッカー表示）＋ 件数・クリアボタン
                     HStack(spacing: 8) {
                         Picker("Status", selection: $filterStatus) {
                             Text("All Status").tag(StatusType?.none)
+                                .font(.caption)
                             Divider()
                             ForEach(StatusType.allCases) { status in
                                 Text(status.localizedTitle).tag(StatusType?.some(status))
@@ -503,9 +533,12 @@ struct AllJournalListView: View {
                         }
                         .pickerStyle(.menu)
                         .labelsHidden()
-#if os(macOS)
+                        #if os(iOS)
+                        .scaleEffect(0.8)
+                        #endif
+                        #if os(macOS)
                         .frame(maxWidth: 180)
-#endif
+                        #endif
                         
                         Spacer()
                         

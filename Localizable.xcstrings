@@ -102,7 +102,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アクティビティ"
+            "value" : "活動"
           }
         }
       }
@@ -112,7 +112,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アクティビティ詳細"
+            "value" : "活動詳細"
           }
         }
       }
@@ -122,7 +122,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アクティビティ種別"
+            "value" : "活動種別"
           }
         }
       }
@@ -132,7 +132,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "         アクティビティ種別"
+            "value" : "活動種別"
           }
         }
       }
@@ -1029,6 +1029,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "散歩"
+          }
+        }
+      }
+    },
+    "Work" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作業・仕事"
           }
         }
       }

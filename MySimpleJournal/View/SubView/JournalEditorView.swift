@@ -177,7 +177,7 @@ struct JournalEditorView: View {
         Section("Basic information") {//基本情報
             Picker("LogType", selection: $logType) {
                 ForEach(LogType.allCases) { type in
-                    Label(type.displayName, systemImage: type.systemImage).tag(type)
+                    Label(type.localizedTitle, systemImage: type.systemImage).tag(type)
                 }
             }
             .pickerStyle(.segmented)
@@ -195,7 +195,7 @@ struct JournalEditorView: View {
 
             Picker("Status", selection: $status) {
                 ForEach(StatusType.allCases) { st in
-                    Text(st.displayName).tag(st)
+                    Text(st.localizedTitle).tag(st)
                 }
             }
         }
@@ -209,7 +209,7 @@ struct JournalEditorView: View {
             Section("Feedback") { //
                 Picker("Media", selection: $mediaType) {
                     ForEach(MediaType.allCases) { type in
-                        Text(type.displayName).tag(type)
+                        Text(type.localizedTitle).tag(type)
                     }
                 }
 
@@ -241,7 +241,7 @@ struct JournalEditorView: View {
             Section("Activity Details") { //アクティビティ詳細
                 Picker("Type", selection: $activityType) {
                     ForEach(ActivityType.allCases) { act in
-                        Text(act.displayName).tag(act)
+                        Text(act.localizedTitle).tag(act)
                     }
                 }
 

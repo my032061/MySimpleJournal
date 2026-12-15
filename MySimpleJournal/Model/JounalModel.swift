@@ -89,6 +89,7 @@ enum ActivityType: String, CaseIterable, Codable, Identifiable {
     case goingout
     case shopping
     case create
+    case work
     case other
 
     var id: String { rawValue }
@@ -100,6 +101,7 @@ enum ActivityType: String, CaseIterable, Codable, Identifiable {
         case .goingout: return "Going out" // "外出"
         case .shopping: return "Shopping" //"買い物"
         case .create: return "Create" //"開発"
+        case .work: return "Work" // "作業"
         case .other: return "Other" // "その他"
         }
     }
@@ -111,6 +113,7 @@ enum ActivityType: String, CaseIterable, Codable, Identifiable {
         case .goingout: return "Going out" // "外出"
         case .shopping: return "Shopping" //"買い物"
         case .create: return "Create" //"開発"
+        case .work: return "Work" // "作業"
         case .other: return "Other" // "その他"
         }
     }
