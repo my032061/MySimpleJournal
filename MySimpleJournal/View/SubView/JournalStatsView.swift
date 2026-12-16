@@ -1,7 +1,7 @@
 //
 //  JournalStatsView.swift
 //  MySimpleJournal
-//
+//　https://my032061.github.io/MySimpleJournal/
 //  Created by Masahiro Yamashita on 2026/11/30.
 //
 
